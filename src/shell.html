@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stats Workbench</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23eef4ea'/%3E%3Cpath d='M4 26h24M4 26V6' stroke='%231f5e4a' stroke-width='2'/%3E%3Cpath d='M6 25c4 0 5-15 10-15s6 15 10 15' fill='none' stroke='%231f5e4a' stroke-width='2.4'/%3E%3C/svg%3E">
+<!-- Stats Workbench: a free statistics workbench with R inside (webR). SPDX-License-Identifier: GPL-3.0-or-later. Source: see README.md -->
+<style>
+/*STYLES*/
+</style>
+</head>
+<body>
+<a class="skip" href="#sheet-region">Skip to the sheet</a>
+<a class="skip" href="#methods-region">Skip to methods</a>
+<header class="bar">
+  <div class="brand">
+    <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M4 26h24M4 26V6" stroke="currentColor" stroke-width="2"/><path d="M6 25c4 0 5-15 10-15s6 15 10 15" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>
+    <h1 class="app-name">Stats Workbench</h1>
+  </div>
+  <p class="rstat" id="r-status" data-kind="busy" role="status">Starting R</p>
+  <nav class="bar-actions" aria-label="App">
+    <button type="button" class="link-btn" id="btn-help">Help</button>
+    <button type="button" class="link-btn" id="btn-settings">Settings</button>
+  </nav>
+</header>
+<div class="banner" id="r-banner" role="alert" hidden></div>
+<div class="banner note" id="import-note" hidden><p id="import-text"></p><button type="button" class="btn small" id="import-undo">Undo, bring back my earlier data</button><button type="button" class="btn small quiet" id="import-dismiss">Dismiss</button></div>
+
+<nav class="tabs" aria-label="Areas" id="area-tabs">
+  <button type="button" data-area="sheet" aria-pressed="true">Sheet</button>
+  <button type="button" data-area="methods" aria-pressed="false">Method</button>
+  <button type="button" data-area="results" aria-pressed="false">Results <span id="tab-count"></span></button>
+</nav>
+
+<main class="desk" id="desk">
+  <div class="left">
+    <section class="sheet-area" id="sheet-region" aria-labelledby="sheet-h" tabindex="-1">
+      <div class="area-head">
+        <h2 id="sheet-h">Sheet</h2>
+        <div class="tools" role="toolbar" aria-label="Sheet tools">
+          <label class="btn small file-btn"><input type="file" id="file-open" accept=".csv,.txt,.tsv,text/csv,text/plain" class="visually-hidden">Open file</label>
+          <label class="visually-hidden" for="sample-data">Sample data</label>
+          <select id="sample-data" class="small"><option value="">Sample data…</option></select>
+          <button type="button" class="btn small" id="btn-sample">Load</button>
+          <button type="button" class="btn small" id="btn-save">Save as CSV</button>
+          <button type="button" class="btn small" id="btn-undo" disabled>Undo</button>
+          <button type="button" class="btn small" id="btn-redo" disabled>Redo</button>
+          <button type="button" class="btn small" id="btn-addcol">Add column</button>
+          <button type="button" class="btn small quiet" id="btn-clear">Clear sheet</button>
+        </div>
+      </div>
+      <div class="fstrip">
+        <span class="cellref" id="cell-ref" aria-live="off">A1</span>
+        <label class="visually-hidden" for="formula-input">Contents of the current cell</label>
+        <input id="formula-input" type="text" autocomplete="off" spellcheck="false" placeholder="Type a value, or start with = for an R formula such as =mean(Weights)">
+        <span class="fresult" id="formula-result"></span>
+      </div>
+      <div class="grid-wrap" id="grid-wrap">
+        <table class="grid" id="grid" aria-label="Data sheet. Arrow keys and Enter move between cells. Paste from a spreadsheet to fill many cells."></table>
+      </div>
+      <p class="sheet-foot" id="sheet-foot" aria-live="polite"></p>
+    </section>
+    <div class="splitter" id="splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="Resize the sheet and results. Use the up and down arrow keys, or the Taller sheet and Taller results buttons." aria-valuemin="20" aria-valuemax="80" aria-valuenow="45"></div>
+    <section class="results-area" id="results-region" aria-labelledby="results-h" tabindex="-1">
+      <div class="area-head">
+        <h2 id="results-h">Results</h2>
+        <div class="tools"><span class="size-btns"><button type="button" class="btn small" id="btn-taller-sheet">Taller sheet</button><button type="button" class="btn small" id="btn-taller-results">Taller results</button></span><button type="button" class="btn small quiet" id="btn-clear-results" disabled>Clear results</button></div>
+      </div>
+      <div class="results" id="results">
+        <p class="empty" id="results-empty">Results appear here, newest first. Choose a method, fill it in and select Run.</p>
+      </div>
+    </section>
+  </div>
+  <section class="right" id="methods-region" aria-labelledby="methods-h" tabindex="-1">
+    <div id="library">
+      <div class="area-head"><h2 id="methods-h">Methods</h2></div>
+      <div class="lib-filter">
+        <label for="lib-q">Filter the list</label>
+        <input id="lib-q" type="search" autocomplete="off" spellcheck="false" placeholder="Method name, such as t or histogram">
+      </div>
+      <div id="lib-list" class="lib-list"></div>
+    </div>
+    <div id="method" hidden>
+      <div class="area-head method-head">
+        <button type="button" class="btn small quiet" id="btn-back">Methods</button>
+        <h2 id="method-h" tabindex="-1"></h2>
+      </div>
+      <form id="mform" novalidate>
+        <div id="mfields"></div>
+        <p class="ferr" id="ferr" role="alert" hidden></p>
+        <div class="run-row">
+          <button type="submit" class="btn primary" id="btn-run" data-needs-r disabled>Run</button>
+          <button type="button" class="btn quiet" id="btn-reset">Reset this form</button>
+        </div>
+        <details class="code-peek" id="code-peek">
+          <summary>Show R code</summary>
+          <pre id="code-text" tabindex="0"></pre>
+        </details>
+      </form>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg-settings" aria-labelledby="set-h">
+  <form method="dialog" class="dlg">
+    <h2 id="set-h">Settings</h2>
+    <label for="set-digits">Significant digits in results</label>
+    <select id="set-digits"><option value="6">6</option><option value="8">8</option><option value="10">10</option></select>
+    <fieldset><legend>P-values</legend>
+      <label class="choice"><input type="radio" name="set-p" value="4"> 4 decimal places, with &lt;0.0001 for smaller values</label>
+      <label class="choice"><input type="radio" name="set-p" value="full"> Full precision</label>
+    </fieldset>
+    <label class="choice"><input type="checkbox" id="set-code"> Open the R code under every result</label>
+    <div class="run-row"><button class="btn primary" value="ok">Done</button></div>
+  </form>
+</dialog>
+<dialog id="dlg-help" aria-labelledby="help-h">
+  <form method="dialog" class="dlg wide">
+    <h2 id="help-h">How Stats Workbench works</h2>
+    <h3>Data</h3>
+    <p>Type or paste into the sheet. Name each column in the gray row under the letters. Paste from Excel or Google Sheets to fill many cells at once, or open a CSV file. Your sheet is saved in this browser only.</p>
+    <h3>Methods</h3>
+    <p>Pick a method from the list, fill in the form and select Run. Methods are grouped the way a statistics course presents them. Choosing the right one is part of the work.</p>
+    <p>Hypothesis tests ask for H0 and HA. Write them from the problem: the value in H0 and the symbol in HA.</p>
+    <p>Probability tools ask for a probability statement, such as P(X ≤ 1.5). Decide which symbol matches the words in the problem.</p>
+    <h3>Results</h3>
+    <p>Each result keeps its settings. Use Edit to change something and run it again. Show R code displays the R commands that produced the numbers.</p>
+    <h3>R</h3>
+    <p>Every calculation is done by R running inside this page (webR). Nothing is sent to a server. The first start can take a little while; after that it is quicker.</p>
+    <p>Stats Workbench version 1.0.0 is free software under the GNU General Public License version 3 or later. R and webR are included under their own free licenses.</p>
+    <p>Cells that start with = are R formulas, for example =mean(Weights) or =sd(Weights) / sqrt(length(Weights)).</p>
+    <div class="run-row"><button class="btn primary" value="ok">Close</button></div>
+  </form>
+</dialog>
+<div class="visually-hidden" id="announcer" aria-live="polite"></div>
+<script type="text/plain" id="r-helpers">
+/*RHELPERS*/
+</script>
+<script>
+/*METHODS*/
+</script>
+<script>
+/*APP*/
+</script>
+</body>
+</html>

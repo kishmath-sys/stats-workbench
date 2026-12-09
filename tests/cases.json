@@ -1,0 +1,1106 @@
+[
+ {
+  "m": "summary",
+  "label": "one column",
+  "data": {
+   "Score": [
+    62,
+    71,
+    58,
+    80,
+    77,
+    69,
+    74,
+    85,
+    66,
+    73,
+    79,
+    70
+   ]
+  },
+  "v": {
+   "cs": [
+    "Score"
+   ],
+   "st_n": true,
+   "st_mean": true,
+   "st_variance": true,
+   "st_sd": true,
+   "st_se": true,
+   "st_median": true,
+   "st_min": true,
+   "st_max": true,
+   "st_q1": true,
+   "st_q3": true,
+   "st_range": true,
+   "st_mode": false
+  },
+  "expect": {
+   "n": 12,
+   "Mean": 72.0,
+   "Variance": 59.81818181818182,
+   "Std. dev.": 7.734221474601165,
+   "Std. error": 2.2326774251665835,
+   "Median": 72.0,
+   "Min": 58,
+   "Max": 85,
+   "Q1": 67.5,
+   "Q3": 78.0,
+   "Range": 27
+  }
+ },
+ {
+  "m": "summary",
+  "label": "percentile rule",
+  "data": {
+   "Score": [
+    17,
+    19,
+    22,
+    24,
+    25,
+    31,
+    33,
+    38,
+    41,
+    46,
+    52,
+    58,
+    63
+   ]
+  },
+  "v": {
+   "cs": [
+    "Score"
+   ],
+   "st_q1": true,
+   "st_q3": true,
+   "pcts": "10, 90"
+  },
+  "expect": {
+   "Q1": 24,
+   "Q3": 46,
+   "P10": 19,
+   "P90": 58
+  }
+ },
+ {
+  "m": "freq",
+  "label": "classes",
+  "data": {
+   "Ages": [
+    17,
+    19,
+    22,
+    24,
+    25,
+    31,
+    33,
+    38,
+    41,
+    46,
+    52,
+    58,
+    63
+   ]
+  },
+  "v": {
+   "c": "Ages",
+   "fs_count": true,
+   "fs_rel": true,
+   "bin": true,
+   "start": "15",
+   "width": "15"
+  },
+  "expect": {
+   "[15,30) | Frequency": 5,
+   "[30,45) | Frequency": 4,
+   "[45,60) | Frequency": 3,
+   "[60,75) | Frequency": 1,
+   "[15,30) | Relative frequency": 0.38461538461538464
+  }
+ },
+ {
+  "m": "freq",
+  "label": "categories",
+  "data": {
+   "Place": [
+    "Home",
+    "Library",
+    "Cafe",
+    "Home",
+    "Lab",
+    "Home",
+    "Library",
+    "Cafe",
+    "Home",
+    "Library"
+   ]
+  },
+  "v": {
+   "c": "Place",
+   "fs_count": true,
+   "fs_rel": true
+  },
+  "expect": {
+   "Home | Frequency": 4,
+   "Library | Frequency": 3,
+   "Cafe | Relative frequency": 0.2
+  }
+ },
+ {
+  "m": "twoway",
+  "label": "chi-square test",
+  "data": null,
+  "v": {
+   "src": "sum",
+   "counts": "20 30 10\n25 15 20",
+   "test": true
+  },
+  "expect": {
+   "Chi-square": 8.88888888888889,
+   "DF": 2,
+   "P-value": 0.011743628457021359
+  }
+ },
+ {
+  "m": "corr",
+  "label": "",
+  "data": {
+   "X": [
+    1.2,
+    2.5,
+    3.1,
+    4.0,
+    4.8,
+    5.5,
+    6.3,
+    7.1,
+    8.0,
+    8.8
+   ],
+   "Y": [
+    3.9,
+    6.1,
+    6.8,
+    8.9,
+    9.7,
+    11.6,
+    12.4,
+    14.8,
+    15.9,
+    17.6
+   ]
+  },
+  "v": {
+   "cs": [
+    "X",
+    "Y"
+   ]
+  },
+  "expect": {
+   "X | Y": 0.997452171296412
+  }
+ },
+ {
+  "m": "t1",
+  "label": "test",
+  "data": {
+   "Score": [
+    62,
+    71,
+    58,
+    80,
+    77,
+    69,
+    74,
+    85,
+    66,
+    73,
+    79,
+    70
+   ]
+  },
+  "v": {
+   "src": "data",
+   "c": "Score",
+   "perform": "test",
+   "h0": "70",
+   "alt": "gt"
+  },
+  "expect": {
+   "t": 0.8957854714954073,
+   "P-value": 0.19477472599303194,
+   "DF": 11
+  }
+ },
+ {
+  "m": "t1",
+  "label": "interval",
+  "data": {
+   "Score": [
+    62,
+    71,
+    58,
+    80,
+    77,
+    69,
+    74,
+    85,
+    66,
+    73,
+    79,
+    70
+   ]
+  },
+  "v": {
+   "src": "data",
+   "c": "Score",
+   "perform": "ci",
+   "level": "0.90"
+  },
+  "expect": {
+   "Lower limit": 67.9903685070801,
+   "Upper limit": 76.0096314929199
+  }
+ },
+ {
+  "m": "t1",
+  "label": "summary statistics",
+  "data": null,
+  "v": {
+   "src": "sum",
+   "xbar": "87.3",
+   "s": "13.4",
+   "n": "35",
+   "perform": "test",
+   "h0": "90",
+   "alt": "ne"
+  },
+  "expect": {
+   "t": -1.1920459264454462,
+   "P-value": 0.24149722733405513
+  }
+ },
+ {
+  "m": "z1",
+  "label": "",
+  "data": null,
+  "v": {
+   "src": "sum",
+   "xbar": "105",
+   "n": "36",
+   "sigma": "15",
+   "perform": "test",
+   "h0": "100",
+   "alt": "gt"
+  },
+  "expect": {
+   "z": 2.0,
+   "P-value": 0.022750131948179195
+  }
+ },
+ {
+  "m": "t2",
+  "label": "Welch",
+  "data": {
+   "Group 1": [
+    12.1,
+    14.3,
+    11.8,
+    15.2,
+    13.7,
+    12.9,
+    14.8,
+    13.3,
+    12.4,
+    15.9
+   ],
+   "Group 2": [
+    10.9,
+    12.2,
+    11.4,
+    13.1,
+    10.6,
+    12.8,
+    11.9,
+    12.5
+   ]
+  },
+  "v": {
+   "src": "data",
+   "c1": "Group 1",
+   "c2": "Group 2",
+   "perform": "test",
+   "h0": "0",
+   "alt": "ne"
+  },
+  "expect": {
+   "t": 3.170118034373002,
+   "P-value": 0.0061519492403448355,
+   "DF": 15.44904749490366
+  }
+ },
+ {
+  "m": "t2",
+  "label": "pooled",
+  "data": {
+   "Group 1": [
+    12.1,
+    14.3,
+    11.8,
+    15.2,
+    13.7,
+    12.9,
+    14.8,
+    13.3,
+    12.4,
+    15.9
+   ],
+   "Group 2": [
+    10.9,
+    12.2,
+    11.4,
+    13.1,
+    10.6,
+    12.8,
+    11.9,
+    12.5
+   ]
+  },
+  "v": {
+   "src": "data",
+   "c1": "Group 1",
+   "c2": "Group 2",
+   "pool": true,
+   "perform": "test",
+   "h0": "0",
+   "alt": "gt"
+  },
+  "expect": {
+   "t": 3.0208907846176287,
+   "P-value": 0.004058871650060176,
+   "DF": 16
+  }
+ },
+ {
+  "m": "t2",
+  "label": "Welch interval",
+  "data": {
+   "Group 1": [
+    12.1,
+    14.3,
+    11.8,
+    15.2,
+    13.7,
+    12.9,
+    14.8,
+    13.3,
+    12.4,
+    15.9
+   ],
+   "Group 2": [
+    10.9,
+    12.2,
+    11.4,
+    13.1,
+    10.6,
+    12.8,
+    11.9,
+    12.5
+   ]
+  },
+  "v": {
+   "src": "data",
+   "c1": "Group 1",
+   "c2": "Group 2",
+   "perform": "ci",
+   "level": "0.95"
+  },
+  "expect": {
+   "Lower limit": 0.564820866779133,
+   "Upper limit": 2.8651791332208667
+  }
+ },
+ {
+  "m": "paired",
+  "label": "",
+  "data": {
+   "Before": [
+    148,
+    152,
+    139,
+    160,
+    155,
+    143,
+    150,
+    158
+   ],
+   "After": [
+    144,
+    150,
+    140,
+    153,
+    149,
+    141,
+    147,
+    151
+   ]
+  },
+  "v": {
+   "c1": "Before",
+   "c2": "After",
+   "perform": "test",
+   "h0": "0",
+   "alt": "gt"
+  },
+  "expect": {
+   "t": 3.76685401750442,
+   "P-value": 0.0035058593002859203,
+   "DF": 7
+  }
+ },
+ {
+  "m": "p1",
+  "label": "test uses p0",
+  "data": null,
+  "v": {
+   "src": "sum",
+   "x": "132",
+   "n": "400",
+   "method": "z",
+   "perform": "test",
+   "h0": "0.30",
+   "alt": "gt"
+  },
+  "expect": {
+   "z": 1.3093073414159555,
+   "P-value": 0.09521513191276176
+  }
+ },
+ {
+  "m": "p1",
+  "label": "Wald interval",
+  "data": null,
+  "v": {
+   "src": "sum",
+   "x": "132",
+   "n": "400",
+   "method": "z",
+   "perform": "ci",
+   "level": "0.95"
+  },
+  "expect": {
+   "Lower limit": 0.28392000039997095,
+   "Upper limit": 0.3760799996000291
+  }
+ },
+ {
+  "m": "p2",
+  "label": "pooled test",
+  "data": null,
+  "v": {
+   "src": "sum",
+   "x1": "58",
+   "n1": "120",
+   "x2": "45",
+   "n2": "130",
+   "perform": "test",
+   "h0": "0",
+   "alt": "ne"
+  },
+  "expect": {
+   "z": 2.2016293124453328,
+   "P-value": 0.0276915036199343
+  }
+ },
+ {
+  "m": "p2",
+  "label": "unpooled interval",
+  "data": null,
+  "v": {
+   "src": "sum",
+   "x1": "58",
+   "n1": "120",
+   "x2": "45",
+   "n2": "130",
+   "perform": "ci",
+   "level": "0.99"
+  },
+  "expect": {
+   "Lower limit": -0.02206487578857616,
+   "Upper limit": 0.29642385014755057
+  }
+ },
+ {
+  "m": "v1",
+  "label": "test",
+  "data": null,
+  "v": {
+   "src": "sum",
+   "have": "sd",
+   "s": "6.2",
+   "n": "25",
+   "perform": "test",
+   "h0": "25",
+   "alt": "gt"
+  },
+  "expect": {
+   "Chi-square": 36.90240000000001,
+   "P-value": 0.04475081440941984
+  }
+ },
+ {
+  "m": "v1",
+  "label": "interval",
+  "data": null,
+  "v": {
+   "src": "sum",
+   "have": "sd",
+   "s": "6.2",
+   "n": "25",
+   "perform": "ci",
+   "level": "0.90"
+  },
+  "expect": {
+   "Lower limit": 25.334595027275967,
+   "Upper limit": 66.61840593352407
+  }
+ },
+ {
+  "m": "v2",
+  "label": "two-sided",
+  "data": {
+   "Group 1": [
+    12.1,
+    14.3,
+    11.8,
+    15.2,
+    13.7,
+    12.9,
+    14.8,
+    13.3,
+    12.4,
+    15.9
+   ],
+   "Group 2": [
+    10.9,
+    12.2,
+    11.4,
+    13.1,
+    10.6,
+    12.8,
+    11.9,
+    12.5
+   ]
+  },
+  "v": {
+   "src": "data",
+   "c1": "Group 1",
+   "c2": "Group 2",
+   "perform": "test",
+   "h0": "1",
+   "alt": "ne"
+  },
+  "expect": {
+   "F": 2.3856452726017943,
+   "P-value": 0.26462666044306227
+  }
+ },
+ {
+  "m": "sign",
+  "label": "",
+  "data": {
+   "Score": [
+    62,
+    71,
+    58,
+    80,
+    77,
+    69,
+    74,
+    85,
+    66,
+    73,
+    79,
+    70
+   ]
+  },
+  "v": {
+   "c": "Score",
+   "h0": "68",
+   "alt": "gt"
+  },
+  "expect": {
+   "Above": 9,
+   "Below": 3,
+   "P-value": 0.072998046875
+  }
+ },
+ {
+  "m": "ranksum",
+  "label": "",
+  "data": {
+   "Group 1": [
+    12.1,
+    14.3,
+    11.8,
+    15.2,
+    13.7,
+    12.9,
+    14.8,
+    13.3,
+    12.4,
+    15.9
+   ],
+   "Group 2": [
+    10.9,
+    12.2,
+    11.4,
+    13.1,
+    10.6,
+    12.8,
+    11.9,
+    12.5
+   ]
+  },
+  "v": {
+   "src": "data",
+   "c1": "Group 1",
+   "c2": "Group 2",
+   "h0": "0",
+   "alt": "ne"
+  },
+  "expect": {
+   "W": 67.0,
+   "P-value": 0.01554001554001554
+  }
+ },
+ {
+  "m": "kw",
+  "label": "",
+  "data": {
+   "Group 1": [
+    12.1,
+    14.3,
+    11.8,
+    15.2,
+    13.7,
+    12.9,
+    14.8,
+    13.3,
+    12.4,
+    15.9
+   ],
+   "Group 2": [
+    10.9,
+    12.2,
+    11.4,
+    13.1,
+    10.6,
+    12.8,
+    11.9,
+    12.5
+   ],
+   "Third": [
+    21,
+    25,
+    19,
+    23,
+    27,
+    22
+   ]
+  },
+  "v": {
+   "src": "data",
+   "cs": [
+    "Group 1",
+    "Group 2",
+    "Third"
+   ]
+  },
+  "expect": {
+   "Chi-square": 16.240499999999997,
+   "P-value": 0.000297454287573467
+  }
+ },
+ {
+  "m": "reg",
+  "label": "",
+  "data": {
+   "X": [
+    1.2,
+    2.5,
+    3.1,
+    4.0,
+    4.8,
+    5.5,
+    6.3,
+    7.1,
+    8.0,
+    8.8
+   ],
+   "Y": [
+    3.9,
+    6.1,
+    6.8,
+    8.9,
+    9.7,
+    11.6,
+    12.4,
+    14.8,
+    15.9,
+    17.6
+   ]
+  },
+  "v": {
+   "x": "X",
+   "y": "Y",
+   "alt": "ne",
+   "xnew": "5",
+   "level": "0.95"
+  },
+  "expect": {
+   "Slope | Estimate": 1.814905114535762,
+   "Intercept | Estimate": 1.4595367624315418,
+   "r": 0.997452171296412,
+   "Std. error of the estimate (s)": 0.34022597824319395,
+   "Slope | t": 39.54702022938942,
+   "5 | Predicted Y": 10.534062335110352,
+   "5 | CI lower": 10.285580734195493,
+   "5 | PI upper": 11.357033441759086
+  }
+ },
+ {
+  "m": "corrtest",
+  "label": "",
+  "data": {
+   "X": [
+    1.2,
+    2.5,
+    3.1,
+    4.0,
+    4.8,
+    5.5,
+    6.3,
+    7.1,
+    8.0,
+    8.8
+   ],
+   "Y": [
+    3.9,
+    6.1,
+    6.8,
+    8.9,
+    9.7,
+    11.6,
+    12.4,
+    14.8,
+    15.9,
+    17.6
+   ]
+  },
+  "v": {
+   "x": "X",
+   "y": "Y",
+   "alt": "gt"
+  },
+  "expect": {
+   "r": 0.997452171296412,
+   "P-value": 9.189683108342288e-11
+  }
+ },
+ {
+  "m": "anova1",
+  "label": "",
+  "data": {
+   "A": [
+    21,
+    25,
+    19,
+    23,
+    27,
+    22
+   ],
+   "B": [
+    26,
+    29,
+    24,
+    31,
+    28,
+    27
+   ],
+   "C": [
+    20,
+    18,
+    23,
+    21,
+    19,
+    22
+   ]
+  },
+  "v": {
+   "src": "data",
+   "cs": [
+    "A",
+    "B",
+    "C"
+   ]
+  },
+  "expect": {
+   "Between groups | F": 13.017077798861477,
+   "Between groups | P-value": 0.0005273430005656792
+  }
+ },
+ {
+  "m": "gof",
+  "label": "",
+  "data": {
+   "Observed": [
+    18,
+    25,
+    22,
+    35
+   ]
+  },
+  "v": {
+   "obs": "Observed",
+   "expk": "equal"
+  },
+  "expect": {
+   "Chi-square": 6.32,
+   "P-value": 0.09703806460956206,
+   "DF": 3
+  }
+ },
+ {
+  "m": "d_norm",
+  "label": "",
+  "data": null,
+  "v": {
+   "mean": "100",
+   "sd": "15",
+   "find": "p",
+   "op": "le",
+   "a": "120"
+  },
+  "expect": {
+   "P(X ≤ 120)": 0.9087887802741321
+  }
+ },
+ {
+  "m": "d_norm",
+  "label": "",
+  "data": null,
+  "v": {
+   "mean": "0",
+   "sd": "1",
+   "find": "p",
+   "op": "between",
+   "a": "-1.2",
+   "b": "0.8"
+  },
+  "expect": {
+   "P(-1.2 ≤ X ≤ 0.8)": 0.6730749311948951
+  }
+ },
+ {
+  "m": "d_norm",
+  "label": "cutoff",
+  "data": null,
+  "v": {
+   "mean": "0",
+   "sd": "1",
+   "find": "x",
+   "qside": "ge",
+   "qp": "0.05"
+  },
+  "expect": {
+   "x": 1.6448536269514729
+  }
+ },
+ {
+  "m": "d_t",
+  "label": "cutoff",
+  "data": null,
+  "v": {
+   "df": "15",
+   "find": "x",
+   "qside": "ge",
+   "qp": "0.025"
+  },
+  "expect": {
+   "x": 2.131449545559776
+  }
+ },
+ {
+  "m": "d_chisq",
+  "label": "",
+  "data": null,
+  "v": {
+   "df": "10",
+   "find": "p",
+   "op": "gt",
+   "a": "18.3"
+  },
+  "expect": {
+   "P(X > 18.3)": 0.050109061411462506
+  }
+ },
+ {
+  "m": "d_f",
+  "label": "",
+  "data": null,
+  "v": {
+   "df1": "4",
+   "df2": "20",
+   "find": "p",
+   "op": "ge",
+   "a": "2.9"
+  },
+  "expect": {
+   "P(X ≥ 2.9)": 0.04817574121981879
+  }
+ },
+ {
+  "m": "d_binom",
+  "label": "",
+  "data": null,
+  "v": {
+   "size": "12",
+   "prob": "0.35",
+   "find": "p",
+   "op": "eq",
+   "a": "5"
+  },
+  "expect": {
+   "P(X = 5)": 0.20391956679039275
+  }
+ },
+ {
+  "m": "d_binom",
+  "label": "",
+  "data": null,
+  "v": {
+   "size": "12",
+   "prob": "0.35",
+   "find": "p",
+   "op": "lt",
+   "a": "5"
+  },
+  "expect": {
+   "P(X < 5)": 0.5833450504889477
+  }
+ },
+ {
+  "m": "d_binom",
+  "label": "",
+  "data": null,
+  "v": {
+   "size": "12",
+   "prob": "0.35",
+   "find": "p",
+   "op": "between",
+   "a": "3",
+   "b": "6"
+  },
+  "expect": {
+   "P(3 ≤ X ≤ 6)": 0.7640803565431658
+  }
+ },
+ {
+  "m": "d_pois",
+  "label": "",
+  "data": null,
+  "v": {
+   "lambda": "4.2",
+   "find": "p",
+   "op": "ge",
+   "a": "6"
+  },
+  "expect": {
+   "P(X ≥ 6)": 0.246857111254516
+  }
+ },
+ {
+  "m": "discrete",
+  "label": "",
+  "data": {
+   "Value": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "Probability": [
+    0.1,
+    0.25,
+    0.35,
+    0.2,
+    0.1
+   ]
+  },
+  "v": {
+   "xs": "Value",
+   "ps": "Probability"
+  },
+  "expect": {
+   "Mean": 1.9500000000000002,
+   "Std. dev.": 1.116915395184434
+  }
+ },
+ {
+  "m": "ssp",
+  "label": "",
+  "data": null,
+  "v": {
+   "level": "0.95",
+   "me": "0.03",
+   "phat": "0.5"
+  },
+  "expect": {
+   "Required sample size": 1068
+  }
+ },
+ {
+  "m": "ssm",
+  "label": "",
+  "data": null,
+  "v": {
+   "level": "0.99",
+   "me": "2",
+   "sigma": "12"
+  },
+  "expect": {
+   "Required sample size": 239
+  }
+ },
+ {
+  "m": "summary",
+  "label": "text column",
+  "data": {
+   "Place": [
+    "Home",
+    "Library",
+    "Cafe",
+    "Home",
+    "Lab",
+    "Home",
+    "Library",
+    "Cafe",
+    "Home",
+    "Library"
+   ]
+  },
+  "v": {
+   "cs": [
+    "Place"
+   ],
+   "st_mean": true
+  },
+  "expect": {
+   "error": "not numbers"
+  }
+ }
+]

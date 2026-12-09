@@ -1,0 +1,2280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stats Workbench</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23eef4ea'/%3E%3Cpath d='M4 26h24M4 26V6' stroke='%231f5e4a' stroke-width='2'/%3E%3Cpath d='M6 25c4 0 5-15 10-15s6 15 10 15' fill='none' stroke='%231f5e4a' stroke-width='2.4'/%3E%3C/svg%3E">
+<!-- Stats Workbench: a free statistics workbench with R inside (webR). SPDX-License-Identifier: GPL-3.0-or-later. Source: see README.md -->
+<style>
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+:root {
+  --ink: #1b2a41; --pencil: #4a5768; --paper: #eef4ea; --rule: #638554; --rule-strong: #4f7343; --rule-soft: #c4d9bb;
+  --pine: #1f5e4a; --pine-dark: #164536; --pine-weak: #dfeee5; --hi: #fff1a6; --err: #a3261b; --err-bg: #fbe4e1;
+  --chrome: #fbfcf9; --panel: #ffffff; --line: #d5dccf; --focus: #b5532a;
+  --head: "Bahnschrift", "DIN Alternate", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --body: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace; --math: "Cambria Math", "STIX Two Math", "Times New Roman", serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font: 15px/1.45 var(--body); color: var(--ink); background: var(--chrome); display: flex; flex-direction: column; min-height: 100vh; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: 8px; top: -80px; z-index: 20; background: #fff; padding: 8px 12px; border: 2px solid var(--focus); border-radius: 6px; }
+.skip:focus { top: 8px; }
+h2, h3 { font-family: var(--head); font-weight: 600; letter-spacing: 0.01em; }
+
+/* top bar */
+.bar { display: flex; align-items: center; gap: 16px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--chrome); }
+.brand { display: flex; align-items: center; gap: 8px; color: var(--pine); }
+.app-name { margin: 0; font-family: var(--head); font-size: 20px; font-weight: 600; color: var(--ink); letter-spacing: 0.01em; }
+.rstat { margin: 0; font-size: 13px; color: var(--pencil); display: flex; align-items: center; gap: 6px; }
+.rstat::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #c9a227; }
+.rstat[data-kind=ready]::before { background: var(--pine); }
+.rstat[data-kind=error]::before { background: var(--err); }
+.bar-actions { margin-left: auto; display: flex; gap: 4px; }
+.link-btn { font: inherit; background: none; border: 0; color: var(--ink); padding: 8px 10px; border-radius: 6px; cursor: pointer; min-height: 36px; }
+.link-btn:hover { background: var(--pine-weak); }
+.banner { margin: 0; padding: 10px 16px; background: var(--err-bg); color: var(--err); border-bottom: 1px solid #efc2bb; }
+.banner.note { background: #fff8d6; color: var(--ink); border-bottom-color: #ecdf9c; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.banner.note p { margin: 0; flex: 1 1 320px; }
+
+/* buttons and inputs */
+.btn { font: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 6px 14px; border-radius: 6px; border: 1px solid #7a8577; background: #fff; color: var(--ink); cursor: pointer; text-decoration: none; }
+.btn:hover:not(:disabled) { background: var(--pine-weak); border-color: var(--pine); }
+.btn:disabled { color: #8b939b; cursor: not-allowed; background: #f3f4f1; }
+.btn.small { min-height: 32px; padding: 4px 10px; font-size: 14px; }
+.btn.quiet { border-color: transparent; background: transparent; }
+.btn.quiet:hover:not(:disabled) { border-color: var(--line); }
+.btn.primary { background: var(--pine); border-color: var(--pine); color: #fff; font-weight: 600; padding: 8px 22px; }
+.btn.primary:hover:not(:disabled) { background: var(--pine-dark); }
+.btn.primary:disabled { background: #9cb3a8; border-color: #9cb3a8; color: #fff; }
+.file-btn:focus-within { outline: 3px solid var(--focus); outline-offset: 1px; }
+select, input[type=text], input[type=search], textarea { font: inherit; color: var(--ink); border: 1px solid #6b7769; border-radius: 6px; padding: 6px 8px; background: #fff; min-height: 36px; }
+select.small { min-height: 32px; font-size: 14px; padding: 3px 6px; width: auto; max-width: 210px; }
+textarea { width: 100%; min-height: 90px; resize: vertical; }
+textarea.code { font-family: var(--mono); font-size: 13.5px; min-height: 160px; }
+.choice { display: flex; align-items: center; gap: 8px; min-height: 30px; cursor: pointer; }
+.choice input { width: 18px; height: 18px; accent-color: var(--pine); margin: 0; flex: none; }
+
+/* layout */
+.tabs { display: none; }
+.desk { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 400px; min-height: 0; height: calc(100vh - 54px); }
+.left { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--line); }
+.sheet-area { flex: 0 0 45%; display: flex; flex-direction: column; min-height: 120px; }
+.results-area { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 120px; background: var(--panel); }
+.right { display: flex; flex-direction: column; min-height: 0; background: var(--panel); overflow: auto; }
+.area-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+.area-head h2 { margin: 0; font-size: 17px; }
+.tools { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-left: auto; }
+.splitter { flex: none; height: 8px; cursor: row-resize; background: var(--line); border-top: 1px solid #c3cbbd; border-bottom: 1px solid #c3cbbd; }
+.splitter:hover, .splitter:focus-visible { background: var(--rule-strong); }
+
+/* the sheet: engineering paper */
+.fstrip { display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-bottom: 1px solid var(--line); }
+.cellref { font-family: var(--head); min-width: 46px; text-align: center; color: var(--pine); font-weight: 600; }
+#formula-input { flex: 1; min-height: 32px; font-family: var(--mono); font-size: 14px; }
+.fresult { color: var(--pencil); font-family: var(--mono); font-size: 13px; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grid-wrap { flex: 1; overflow: auto; background: var(--paper); scroll-padding: 54px 0 0 46px; scroll-snap-type: both mandatory; }
+.grid tbody td { scroll-snap-align: start; }
+.grid { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.grid th, .grid td { padding: 0; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.grid thead th { position: sticky; z-index: 2; background: #e3ecdd; }
+.grid thead tr:first-child th { top: 0; height: 24px; font-family: var(--head); font-weight: 600; color: var(--pine); font-size: 13px; text-align: center; }
+.grid thead tr:nth-child(2) th { top: 24px; border-bottom: 2px solid var(--rule-strong); }
+.grid .rowhead, .grid .corner { border-right: 2px solid var(--rule-strong); }
+.grid thead th.on { background: #cfe1c6; }
+.grid .corner, .grid .rowhead { position: sticky; left: 0; z-index: 3; background: #e3ecdd; width: 46px; min-width: 46px; text-align: right; padding-right: 6px; color: var(--pencil); font-size: 12.5px; font-weight: 400; }
+.grid thead .corner, .grid thead .rowhead { z-index: 4; }
+.grid .namehead { font-family: var(--head); font-size: 12px; color: var(--pine); }
+.grid .colname { width: 112px; border: 0; border-radius: 0; background: transparent; font-weight: 600; padding: 3px 6px; min-height: 28px; color: var(--ink); }
+.grid .colname::placeholder { color: #5d6a5b; font-weight: 400; opacity: 1; }
+.grid .colname:focus { background: #fff; }
+.grid td { background: transparent; }
+.grid .cell { width: 112px; border: 0; border-radius: 0; background: transparent; padding: 3px 6px; min-height: 26px; height: 26px; font-size: 14px; color: var(--ink); }
+.grid .cell:focus { background: var(--hi); outline: 2px solid var(--ink); outline-offset: -2px; }
+.grid .cell.formula { color: var(--pine); font-style: italic; }
+.grid .cell.err { color: var(--err); }
+.grid tr.on .rowhead { color: var(--ink); font-weight: 600; }
+.sheet-foot { margin: 0; padding: 4px 14px; font-size: 13px; color: var(--pencil); border-top: 1px solid var(--line); min-height: 26px; }
+
+/* methods library */
+.lib-filter { padding: 10px 14px 4px; }
+.lib-filter label { display: block; font-size: 13px; color: var(--pencil); margin-bottom: 3px; }
+.lib-filter input { width: 100%; }
+.lib-list { padding: 4px 14px 24px; }
+.lib-group h3 { font-size: 14px; color: var(--pine); margin: 14px 0 2px; padding-bottom: 3px; border-bottom: 1px solid var(--rule); }
+.lib-group ul { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 12px; }
+.lib-group li { break-inside: avoid; }
+.lib-group button { font: inherit; text-align: left; width: 100%; background: none; border: 0; color: var(--ink); padding: 5px 6px; border-radius: 5px; cursor: pointer; min-height: 30px; }
+.lib-group button:hover { background: var(--hi); }
+.lib-empty { color: var(--pencil); }
+
+/* method form */
+.method-head { gap: 8px; }
+.method-head h2 { font-size: 18px; flex: 1 1 auto; }
+#mform { padding: 8px 14px 30px; }
+.fld { margin: 12px 0; }
+.fld > label, .fld > .lbl, fieldset > legend { display: block; font-weight: 600; margin-bottom: 4px; font-size: 14px; }
+.fld select, .fld input[type=text] { width: 100%; }
+.fld .hint { margin: 3px 0 0; font-size: 13px; color: var(--pencil); }
+fieldset { border: 0; padding: 0; margin: 12px 0; min-width: 0; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid #6b7769; border-radius: 7px; overflow: hidden; }
+.seg label { display: inline-flex; align-items: center; cursor: pointer; padding: 6px 12px; min-height: 34px; border-right: 1px solid #7a8577; font-size: 14px; position: relative; }
+.seg label:last-child { border-right: 0; }
+.seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.seg label:has(input:checked) { background: var(--pine); color: #fff; font-weight: 600; }
+.seg label:has(input:checked)::before { content: "✓"; margin-right: 6px; }
+.seg label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: -3px; }
+.colset { max-height: 180px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
+.statset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; }
+.box { border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px 8px; margin: 10px 0; }
+.box > legend { padding: 0 4px; font-family: var(--head); }
+.box .fld { margin: 8px 0; }
+.hyp { border-left: 3px solid var(--pine); padding: 4px 0 4px 12px; margin: 12px 0; }
+.hyp .line { display: flex; align-items: center; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
+.hyp .h { font-family: var(--math); font-size: 18px; min-width: 30px; }
+.hyp .sym { font-family: var(--math); font-size: 18px; }
+.fld .hyp input[type=text], .hyp input[type=text] { width: 120px; }
+.hyp select { width: auto; font-family: var(--math); font-size: 17px; min-width: 64px; }
+.hyp output.echo { display: inline-flex; align-items: center; width: 120px; min-height: 36px; padding: 6px 8px; border: 1px solid #6b7769; border-radius: 6px; background: #eef1ec; color: var(--ink); font-family: var(--body); font-size: 15px; overflow: hidden; white-space: nowrap; }
+.hyp input.locked { background: #eef1ec; }
+.probst { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-family: var(--math); font-size: 19px; margin: 8px 0; padding: 10px 12px; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; }
+.probvals { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 0 0; }
+.pv { display: flex; align-items: center; gap: 6px; }
+.pv label { font-family: var(--math); font-size: 18px; font-style: italic; }
+.pv label::after { content: " ="; font-style: normal; }
+.fld .pv input[type=text] { width: 110px; }
+.stmt { font-family: var(--math); font-size: 18px; margin: 8px 0 0; color: var(--pine); min-height: 1.4em; }
+.fld .probst input[type=text] { width: 92px; font-family: var(--body); font-size: 16px; }
+.fld .probst select { width: auto; font-family: var(--math); font-size: 17px; }
+.more { margin: 14px 0 6px; border-top: 1px solid var(--line); padding-top: 6px; }
+.more summary { cursor: pointer; font-weight: 600; font-size: 14px; min-height: 32px; display: flex; align-items: center; }
+.row3 { display: grid; grid-template-columns: 1fr 90px 1fr; gap: 6px; }
+.ferr { background: var(--err-bg); color: var(--err); border-radius: 6px; padding: 8px 10px; font-weight: 600; }
+.run-row { display: flex; gap: 8px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+.code-peek { margin-top: 16px; }
+.code-peek summary, .rcard summary { cursor: pointer; min-height: 30px; display: flex; align-items: center; font-size: 14px; color: var(--pine); font-weight: 600; }
+pre { font-family: var(--mono); font-size: 13px; background: #f4f6f2; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; overflow: auto; white-space: pre; margin: 6px 0; }
+.fld-note { font-size: 13.5px; color: var(--pencil); margin: 8px 0; }
+
+/* results */
+.results { flex: 1; overflow: auto; padding: 0 14px 20px; }
+.empty { color: var(--pencil); margin: 16px 0; }
+.rcard { padding: 12px 0 16px; border-bottom: 2px solid var(--ink); }
+.rcard:last-child { border-bottom: 0; }
+.rcard header { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.rcard h3 { margin: 0; font-size: 17px; }
+.rcard .sub { color: var(--pencil); font-size: 14px; }
+.rcard .when { color: var(--pencil); font-size: 12.5px; margin-left: auto; }
+.rcard .claim { font-family: var(--math); font-size: 17px; margin: 6px 0 2px; display: flex; gap: 28px; flex-wrap: wrap; }
+.rcard[aria-busy=true] .rbody { opacity: 0.45; }
+.rbody { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 40px; }
+.rbody > * { flex: 1 1 100%; }
+.rbody > .rtext { flex: 1 1 380px; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 36px; }
+.rtext > * { flex: 1 1 100%; min-width: 0; }
+.rtext > .tblock { flex: 0 1 auto; max-width: 100%; }
+.rbody > .rfig { flex: 0 1 500px; min-width: 260px; }
+.rbody > .rfig.alone { flex: 0 1 560px; }
+.kvbox { margin: 6px 0 4px; }
+.cap { font-family: var(--head); font-weight: 600; font-size: 14.5px; color: var(--pine); margin: 8px 0 2px; }
+.kvgrid { columns: 4 210px; column-gap: 28px; margin: 0; font-size: 14.5px; }
+.kvwide { margin: 0; font-size: 14.5px; }
+.kvwide > div { display: flex; gap: 16px; padding: 3px 0; border-bottom: 1px solid #e3e8df; }
+.kvwide dt { color: var(--pencil); }
+.kvwide dd { margin: 0; }
+.kvgrid > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 3px 0; border-bottom: 1px solid #e3e8df; break-inside: avoid; }
+.kvgrid dt { color: var(--pencil); }
+.kvgrid dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.rerr { color: var(--err); background: var(--err-bg); padding: 8px 10px; border-radius: 6px; margin: 8px 0; }
+.out-table { border-collapse: collapse; margin: 10px 0 4px; font-variant-numeric: tabular-nums; font-size: 14.5px; }
+.out-table caption { white-space: nowrap; text-align: left; font-family: var(--head); font-weight: 600; padding: 0 0 4px; color: var(--pine); }
+.out-table th, .out-table td { padding: 3px 14px 3px 0; text-align: right; border-bottom: 1px solid #e3e8df; white-space: nowrap; }
+.out-table thead th { border-bottom: 1.5px solid var(--ink); font-weight: 600; }
+.out-table th:first-child, .out-table td:first-child { text-align: left; }
+.out-table tbody th { font-weight: 400; color: var(--pencil); }
+.out-table.kv td { text-align: left; }
+.tnote { font-size: 13px; color: var(--pencil); margin: 2px 0 8px; }
+.tscroll { overflow-x: auto; }
+.rplot { display: block; width: 100%; max-width: 560px; height: auto; margin: 10px 0; border: 1px solid var(--line); border-radius: 6px; }
+.ractions { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
+.rout { font-family: var(--mono); font-size: 13px; }
+
+dialog { border: 1px solid var(--line); border-radius: 10px; padding: 0; max-width: min(560px, 94vw); color: var(--ink); }
+dialog::backdrop { background: rgba(27, 42, 65, 0.35); }
+.dlg { padding: 18px 22px; }
+.dlg.wide { max-width: 620px; }
+.dlg h2 { margin: 0 0 10px; font-size: 20px; }
+.dlg h3 { margin: 14px 0 4px; font-size: 15px; color: var(--pine); }
+.dlg p { margin: 4px 0; }
+.dlg select { margin: 4px 0 10px; }
+
+@media (max-width: 999px) {
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--line); background: var(--chrome); }
+  .tabs button { flex: 1; font: inherit; font-weight: 600; background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 6px; min-height: 44px; color: var(--pencil); cursor: pointer; }
+  .tabs button[aria-pressed=true] { color: var(--ink); border-bottom-color: var(--pine); }
+  .desk { display: block; height: auto; }
+  .left { border-right: 0; }
+  .splitter { display: none; }
+  .sheet-area, .results-area { flex: none; }
+  .grid-wrap { height: 62vh; }
+  .desk[data-area=sheet] .results-area, .desk[data-area=sheet] .right { display: none; }
+  .desk[data-area=methods] .left { display: none; }
+  .desk[data-area=results] .sheet-area, .desk[data-area=results] .right { display: none; }
+  .lib-group ul { columns: 1; }
+  .bar { flex-wrap: wrap; gap: 6px 12px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.size-btns { display: inline-flex; gap: 4px; }
+@media (max-width: 999px) { .size-btns { display: none; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#sheet-region">Skip to the sheet</a>
+<a class="skip" href="#methods-region">Skip to methods</a>
+<header class="bar">
+  <div class="brand">
+    <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M4 26h24M4 26V6" stroke="currentColor" stroke-width="2"/><path d="M6 25c4 0 5-15 10-15s6 15 10 15" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>
+    <h1 class="app-name">Stats Workbench</h1>
+  </div>
+  <p class="rstat" id="r-status" data-kind="busy" role="status">Starting R</p>
+  <nav class="bar-actions" aria-label="App">
+    <button type="button" class="link-btn" id="btn-help">Help</button>
+    <button type="button" class="link-btn" id="btn-settings">Settings</button>
+  </nav>
+</header>
+<div class="banner" id="r-banner" role="alert" hidden></div>
+<div class="banner note" id="import-note" hidden><p id="import-text"></p><button type="button" class="btn small" id="import-undo">Undo, bring back my earlier data</button><button type="button" class="btn small quiet" id="import-dismiss">Dismiss</button></div>
+
+<nav class="tabs" aria-label="Areas" id="area-tabs">
+  <button type="button" data-area="sheet" aria-pressed="true">Sheet</button>
+  <button type="button" data-area="methods" aria-pressed="false">Method</button>
+  <button type="button" data-area="results" aria-pressed="false">Results <span id="tab-count"></span></button>
+</nav>
+
+<main class="desk" id="desk">
+  <div class="left">
+    <section class="sheet-area" id="sheet-region" aria-labelledby="sheet-h" tabindex="-1">
+      <div class="area-head">
+        <h2 id="sheet-h">Sheet</h2>
+        <div class="tools" role="toolbar" aria-label="Sheet tools">
+          <label class="btn small file-btn"><input type="file" id="file-open" accept=".csv,.txt,.tsv,text/csv,text/plain" class="visually-hidden">Open file</label>
+          <label class="visually-hidden" for="sample-data">Sample data</label>
+          <select id="sample-data" class="small"><option value="">Sample data…</option></select>
+          <button type="button" class="btn small" id="btn-sample">Load</button>
+          <button type="button" class="btn small" id="btn-save">Save as CSV</button>
+          <button type="button" class="btn small" id="btn-undo" disabled>Undo</button>
+          <button type="button" class="btn small" id="btn-redo" disabled>Redo</button>
+          <button type="button" class="btn small" id="btn-addcol">Add column</button>
+          <button type="button" class="btn small quiet" id="btn-clear">Clear sheet</button>
+        </div>
+      </div>
+      <div class="fstrip">
+        <span class="cellref" id="cell-ref" aria-live="off">A1</span>
+        <label class="visually-hidden" for="formula-input">Contents of the current cell</label>
+        <input id="formula-input" type="text" autocomplete="off" spellcheck="false" placeholder="Type a value, or start with = for an R formula such as =mean(Weights)">
+        <span class="fresult" id="formula-result"></span>
+      </div>
+      <div class="grid-wrap" id="grid-wrap">
+        <table class="grid" id="grid" aria-label="Data sheet. Arrow keys and Enter move between cells. Paste from a spreadsheet to fill many cells."></table>
+      </div>
+      <p class="sheet-foot" id="sheet-foot" aria-live="polite"></p>
+    </section>
+    <div class="splitter" id="splitter" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="Resize the sheet and results. Use the up and down arrow keys, or the Taller sheet and Taller results buttons." aria-valuemin="20" aria-valuemax="80" aria-valuenow="45"></div>
+    <section class="results-area" id="results-region" aria-labelledby="results-h" tabindex="-1">
+      <div class="area-head">
+        <h2 id="results-h">Results</h2>
+        <div class="tools"><span class="size-btns"><button type="button" class="btn small" id="btn-taller-sheet">Taller sheet</button><button type="button" class="btn small" id="btn-taller-results">Taller results</button></span><button type="button" class="btn small quiet" id="btn-clear-results" disabled>Clear results</button></div>
+      </div>
+      <div class="results" id="results">
+        <p class="empty" id="results-empty">Results appear here, newest first. Choose a method, fill it in and select Run.</p>
+      </div>
+    </section>
+  </div>
+  <section class="right" id="methods-region" aria-labelledby="methods-h" tabindex="-1">
+    <div id="library">
+      <div class="area-head"><h2 id="methods-h">Methods</h2></div>
+      <div class="lib-filter">
+        <label for="lib-q">Filter the list</label>
+        <input id="lib-q" type="search" autocomplete="off" spellcheck="false" placeholder="Method name, such as t or histogram">
+      </div>
+      <div id="lib-list" class="lib-list"></div>
+    </div>
+    <div id="method" hidden>
+      <div class="area-head method-head">
+        <button type="button" class="btn small quiet" id="btn-back">Methods</button>
+        <h2 id="method-h" tabindex="-1"></h2>
+      </div>
+      <form id="mform" novalidate>
+        <div id="mfields"></div>
+        <p class="ferr" id="ferr" role="alert" hidden></p>
+        <div class="run-row">
+          <button type="submit" class="btn primary" id="btn-run" data-needs-r disabled>Run</button>
+          <button type="button" class="btn quiet" id="btn-reset">Reset this form</button>
+        </div>
+        <details class="code-peek" id="code-peek">
+          <summary>Show R code</summary>
+          <pre id="code-text" tabindex="0"></pre>
+        </details>
+      </form>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg-settings" aria-labelledby="set-h">
+  <form method="dialog" class="dlg">
+    <h2 id="set-h">Settings</h2>
+    <label for="set-digits">Significant digits in results</label>
+    <select id="set-digits"><option value="6">6</option><option value="8">8</option><option value="10">10</option></select>
+    <fieldset><legend>P-values</legend>
+      <label class="choice"><input type="radio" name="set-p" value="4"> 4 decimal places, with &lt;0.0001 for smaller values</label>
+      <label class="choice"><input type="radio" name="set-p" value="full"> Full precision</label>
+    </fieldset>
+    <label class="choice"><input type="checkbox" id="set-code"> Open the R code under every result</label>
+    <div class="run-row"><button class="btn primary" value="ok">Done</button></div>
+  </form>
+</dialog>
+<dialog id="dlg-help" aria-labelledby="help-h">
+  <form method="dialog" class="dlg wide">
+    <h2 id="help-h">How Stats Workbench works</h2>
+    <h3>Data</h3>
+    <p>Type or paste into the sheet. Name each column in the gray row under the letters. Paste from Excel or Google Sheets to fill many cells at once, or open a CSV file. Your sheet is saved in this browser only.</p>
+    <h3>Methods</h3>
+    <p>Pick a method from the list, fill in the form and select Run. Methods are grouped the way a statistics course presents them. Choosing the right one is part of the work.</p>
+    <p>Hypothesis tests ask for H0 and HA. Write them from the problem: the value in H0 and the symbol in HA.</p>
+    <p>Probability tools ask for a probability statement, such as P(X ≤ 1.5). Decide which symbol matches the words in the problem.</p>
+    <h3>Results</h3>
+    <p>Each result keeps its settings. Use Edit to change something and run it again. Show R code displays the R commands that produced the numbers.</p>
+    <h3>R</h3>
+    <p>Every calculation is done by R running inside this page (webR). Nothing is sent to a server. The first start can take a little while; after that it is quicker.</p>
+    <p>Stats Workbench version 1.0.0 is free software under the GNU General Public License version 3 or later. R and webR are included under their own free licenses.</p>
+    <p>Cells that start with = are R formulas, for example =mean(Weights) or =sd(Weights) / sqrt(length(Weights)).</p>
+    <div class="run-row"><button class="btn primary" value="ok">Close</button></div>
+  </form>
+</dialog>
+<div class="visually-hidden" id="announcer" aria-live="polite"></div>
+<script type="text/plain" id="r-helpers">
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Stats Workbench helper functions. Loaded once when R starts.
+# Results go back to the page as JSON built here with base R only.
+
+.wb_q <- function(s) {
+  s <- gsub("\\", "\\\\", s, fixed = TRUE)
+  s <- gsub("\"", "\\\"", s, fixed = TRUE)
+  s <- gsub("\n", "\\n", s, fixed = TRUE)
+  s <- gsub("\t", "\\t", s, fixed = TRUE)
+  s <- gsub("\r", "", s, fixed = TRUE)
+  paste0("\"", s, "\"")
+}
+.wb_scalar <- function(v) {
+  if (inherits(v, "wb_p")) return(paste0("{\"p\":", .wb_scalar(unclass(v)), "}"))
+  if (is.factor(v)) v <- as.character(v)
+  if (is.null(v) || length(v) == 0) return("null")
+  if (is.na(v) && !is.nan(v)) return("null")
+  if (is.character(v)) return(.wb_q(v))
+  if (is.logical(v)) return(if (v) "true" else "false")
+  v <- as.double(v)
+  if (is.nan(v)) return("null")
+  if (!is.finite(v)) return(.wb_q(if (v > 0) "Inf" else "-Inf"))
+  trimws(formatC(v, digits = 15, format = "g"))
+}
+.wb_json <- function(x) {
+  if (is.null(x)) return("null")
+  if (is.data.frame(x)) x <- as.list(x)
+  if (is.list(x) && !inherits(x, "wb_p")) {
+    inner <- vapply(x, .wb_json, "")
+    nm <- names(x)
+    if (length(x) && !is.null(nm) && all(nzchar(nm))) return(paste0("{", paste0(.wb_q(nm), ":", inner, collapse = ","), "}"))
+    return(paste0("[", paste(inner, collapse = ","), "]"))
+  }
+  if (length(x) == 1) return(.wb_scalar(x))
+  if (inherits(x, "wb_p")) return(paste0("[", paste(vapply(seq_along(x), function(i) .wb_scalar(.p(unclass(x)[i])), ""), collapse = ","), "]"))
+  paste0("[", paste(vapply(seq_along(x), function(i) .wb_scalar(x[i]), ""), collapse = ","), "]")
+}
+
+# mark a P-value so the page formats it as a P-value
+.p <- function(p) structure(p, class = "wb_p")
+
+# a results table: stats as rows or groups as columns, whatever the caller built
+.tab <- function(df, caption = "", note = NULL) {
+  df <- as.data.frame(df, stringsAsFactors = FALSE, check.names = FALSE)
+  rows <- lapply(seq_len(nrow(df)), function(i) unname(lapply(df, function(col) col[[i]])))
+  list(caption = caption, head = as.list(names(df)), rows = rows, note = note)
+}
+# a two-column table of labeled values
+.kv <- function(caption, ...) {
+  a <- list(...)
+  list(caption = caption, head = list("", ""), rows = lapply(names(a), function(k) list(k, a[[k]])), kv = TRUE)
+}
+
+# numbers from a column, with a plain message when a column holds text
+.num <- function(x, name = "This column") {
+  if (is.null(x)) stop(name, " is empty.")
+  if (!is.numeric(x)) {
+    y <- suppressWarnings(as.numeric(as.character(x)))
+    bad <- !is.na(x) & x != "" & is.na(y)
+    if (any(bad)) stop(name, " has values that are not numbers, such as \"", as.character(x[bad][1]), "\".")
+    x <- y
+  }
+  x[!is.na(x)]
+}
+.txt <- function(x) { x <- as.character(x); x[!is.na(x) & x != ""] }
+
+# quartiles and percentiles: L = n p / 100; whole L averages positions L and L + 1, otherwise round L up (R's type 2)
+.pct <- function(x, p) unname(quantile(x, p / 100, type = 2, names = FALSE))
+
+.modes <- function(x) {
+  if (!length(x)) return("")
+  tb <- table(x)
+  if (max(tb) == 1) return("No mode")
+  m <- names(tb)[tb == max(tb)]
+  if (is.numeric(x)) m <- format(sort(as.numeric(m)), digits = 15, trim = TRUE)
+  paste(m, collapse = ", ")
+}
+
+# summary statistics for one set of numbers, in the order the page asks for
+.stat_names <- c(n = "n", mean = "Mean", variance = "Variance", sd = "Std. dev.", se = "Std. error",
+  median = "Median", range = "Range", min = "Min", max = "Max", q1 = "Q1", q3 = "Q3", iqr = "IQR",
+  mode = "Mode", sum = "Sum", sumsq = "Sum of squares", cv = "Coef. of variation (%)", unalikeability = "Unalikeability")
+.describe <- function(x, stats, pcts = numeric(0)) {
+  n <- length(x)
+  one <- function(s) switch(s,
+    n = n, mean = mean(x), variance = if (n > 1) var(x) else NA, sd = if (n > 1) sd(x) else NA,
+    se = if (n > 1) sd(x) / sqrt(n) else NA, median = median(x), range = diff(range(x)),
+    min = min(x), max = max(x), q1 = .pct(x, 25), q3 = .pct(x, 75), iqr = .pct(x, 75) - .pct(x, 25),
+    mode = .modes(x), sum = sum(x), sumsq = sum(x^2), cv = 100 * sd(x) / mean(x),
+    unalikeability = { p <- table(x) / n; 1 - sum(p^2) }, NA)
+  out <- lapply(stats, one)
+  names(out) <- .stat_names[stats]
+  if (length(pcts)) { pv <- lapply(pcts, function(p) .pct(x, p)); names(pv) <- paste0("P", format(pcts, trim = TRUE)); out <- c(out, pv) }
+  out
+}
+
+# graphics defaults and colors
+.ink <- "#1b2a41"; .pine <- "#1f5e4a"; .leaf <- "#8fc1ad"; .hi <- "#f2cf4a"; .clay <- "#b5532a"
+.wb_par <- function(...) { par(mar = c(4.4, 4.6, 2.8, 1.2), las = 1, bty = "l", col.axis = .ink, col.lab = .ink, col.main = .ink, fg = .ink, cex.main = 1.05, font.main = 1); if (length(list(...))) par(...); invisible(NULL) }
+.wb_pal <- function(k) rep(c("#8fc1ad", "#f2cf4a", "#9db4d6", "#d9a47f", "#c3b1d9", "#b9c97a", "#e8a3b5", "#a7d3e0"), length.out = k)
+
+# draw a density or probability curve and shade regions
+# dist: "norm", "t", "chisq", "f", "unif", "exp"; pars: named list of parameters
+.wb_dens <- function(dist, pars) switch(dist,
+  norm = function(x) dnorm(x, pars$mean, pars$sd), t = function(x) dt(x, pars$df),
+  chisq = function(x) dchisq(x, pars$df), f = function(x) df(x, pars$df1, pars$df2),
+  unif = function(x) dunif(x, pars$min, pars$max), exp = function(x) dexp(x, pars$rate))
+.wb_quant <- function(dist, pars, p) switch(dist,
+  norm = qnorm(p, pars$mean, pars$sd), t = qt(p, pars$df), chisq = qchisq(p, pars$df),
+  f = qf(p, pars$df1, pars$df2), unif = qunif(p, pars$min, pars$max), exp = qexp(p, pars$rate))
+.wb_curve <- function(dist, pars, regions = list(), marks = numeric(0), main = "", xlab = "X") {
+  f <- .wb_dens(dist, pars)
+  lo <- .wb_quant(dist, pars, 0.0005); hi <- .wb_quant(dist, pars, 0.9995)
+  if (dist == "unif") { w <- pars$max - pars$min; lo <- pars$min - 0.1 * w; hi <- pars$max + 0.1 * w }
+  if (dist %in% c("chisq", "f", "exp")) lo <- 0
+  fin <- marks[is.finite(marks)]
+  if (length(fin)) { lo <- min(lo, fin); hi <- max(hi, fin) }
+  .wb_par()
+  xs <- seq(lo, hi, length.out = 600)
+  ys <- f(xs); ys[!is.finite(ys)] <- NA
+  top <- max(ys, na.rm = TRUE); if (!is.finite(top) || top > 50) top <- quantile(ys, 0.98, na.rm = TRUE)
+  plot(xs, ys, type = "n", ylim = c(0, top * 1.08), xlab = xlab, ylab = "Density", main = main, yaxs = "i")
+  for (r in regions) {
+    a <- max(r[1], lo); b <- min(r[2], hi)
+    if (b > a) { sx <- seq(a, b, length.out = 300); sy <- f(sx); sy[!is.finite(sy)] <- top * 1.08
+      polygon(c(a, sx, b), c(0, sy, 0), col = .hi, border = NA)
+      polygon(c(a, sx, b), c(0, sy, 0), density = 14, angle = 45, col = "#6b5200", border = NA, lwd = 1.2) }
+  }
+  lines(xs, ys, lwd = 2, col = .pine)
+  abline(h = 0, col = .ink)
+  if (length(fin)) abline(v = fin, lty = 2, col = .ink)
+}
+# bars for a discrete distribution with highlighted values
+.wb_bars <- function(xs, ps, on, main = "", xlab = "X") {
+  .wb_par()
+  plot(xs, ps, type = "h", lwd = max(2, min(14, 300 / length(xs))), lend = 1, col = ifelse(on, .clay, "#5f8a78"),
+       ylim = c(0, max(ps) * 1.12), yaxs = "i", xlab = xlab, ylab = "Probability", main = main)
+  if (any(on)) points(xs[on], ps[on], pch = 25, bg = .clay, col = .ink, cex = 1.1)
+  abline(h = 0, col = .ink)
+}
+# the P-value region of a test drawn on its sampling distribution (optional teaching aid)
+.wb_pshade <- function(dist, pars, stat, alt, main = "") {
+  cdf <- switch(dist, norm = pnorm(stat), t = pt(stat, pars$df), chisq = pchisq(stat, pars$df), f = pf(stat, pars$df1, pars$df2))
+  if (alt == "less") reg <- list(c(-Inf, stat)) else if (alt == "greater") reg <- list(c(stat, Inf)) else if (dist %in% c("norm", "t")) {
+    reg <- list(c(-Inf, -abs(stat)), c(abs(stat), Inf))
+  } else if (cdf < 0.5) {
+    reg <- list(c(-Inf, stat), c(.wb_quant(dist, pars, 1 - cdf), Inf))
+  } else reg <- list(c(-Inf, .wb_quant(dist, pars, 1 - cdf)), c(stat, Inf))
+  .wb_curve(dist, pars, reg, marks = stat, main = main, xlab = "Test statistic")
+}
+
+# send a result to the sheet from the R console
+.sheet_out <- NULL
+to_sheet <- function(x, name = deparse(substitute(x))) { .sheet_out <<- list(name = name, values = as.list(as.character(x))); invisible(x) }
+</script>
+<script>
+// SPDX-License-Identifier: GPL-3.0-or-later
+/* Stats Workbench methods. Each method: form fields in, R code out.
+   R's base packages only. Shown code is plain R a student could run; checks and result collection are hidden. */
+var Methods = (function () {
+  "use strict";
+
+  // ------------------------------------------------------------------ R text helpers
+  var RESERVED = ["if", "else", "repeat", "while", "function", "for", "next", "break", "TRUE", "FALSE", "NULL", "Inf", "NaN", "NA", "NA_integer_", "NA_real_", "NA_character_", "in", "T", "F"];
+  function rname(name) {
+    var ok = /^((([A-Za-z]|[.][._A-Za-z])[._A-Za-z0-9]*)|[.])$/.test(name) && RESERVED.indexOf(name) < 0;
+    return ok ? name : "`" + String(name).replace(/\\/g, "\\\\").replace(/`/g, "\\`") + "`";
+  }
+  function rstr(s) { return JSON.stringify(String(s)); }
+  function ue(msg) { var e = new Error(msg); e.userFacing = true; return e; }
+  function blankv(x) { return x === undefined || x === null || String(x).trim() === ""; }
+  function rnum(text, label) {
+    var t = String(text === undefined ? "" : text).trim().replace(/[−–]/g, "-").replace(/×/g, "*");
+    if (t === "") throw ue("Enter " + label + ".");
+    if (!/^[0-9.eE+\-*/^()\s]*(?:(?:sqrt|pi|exp|log|abs)[0-9.eE+\-*/^()\s]*)*$/.test(t)) throw ue(cap(label) + " must be a number. You can use + - * / ^ and parentheses.");
+    return /^[-+]?[0-9.]+([eE][-+]?\d+)?$/.test(t) ? t : "(" + t + ")";
+  }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function needCol(v, id, label) { if (!v[id]) throw ue("Choose " + label + "."); return v[id]; }
+  function C(name) { return "d$" + rname(name); }
+  function q(name) { return rstr(name); }
+  var ALT = { ne: "two.sided", lt: "less", gt: "greater" }, SYM = { ne: "≠", lt: "<", gt: ">" };
+  function lit(val) { var t = String(val).trim(); return /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(t) ? t : rstr(t); }
+
+  // P-value line for a statistic
+  function pval(dist, stat, alt, a, b) {
+    var args = dist === "norm" ? "" : dist === "f" ? ", " + a + ", " + b : ", " + a, fn = { norm: "pnorm", t: "pt", chisq: "pchisq", f: "pf" }[dist];
+    if (alt === "lt") return fn + "(" + stat + args + ")";
+    if (alt === "gt") return fn + "(" + stat + args + ", lower.tail = FALSE)";
+    if (dist === "norm" || dist === "t") return "2 * " + fn + "(-abs(" + stat + ")" + args + ")";
+    return "2 * min(" + fn + "(" + stat + args + "), " + fn + "(" + stat + args + ", lower.tail = FALSE))";
+  }
+  function crit(dist, level, a) { return dist === "norm" ? "qnorm(1 - (1 - " + level + ") / 2)" : "qt(1 - (1 - " + level + ") / 2, " + a + ")"; }
+
+  // ------------------------------------------------------------------ field builders
+  function col(id, label, o) { return Object.assign({ t: "col", id: id, label: label }, o || {}); }
+  function cols(id, label, o) { return Object.assign({ t: "cols", id: id, label: label }, o || {}); }
+  function num(id, label, def, o) { return Object.assign({ t: "num", id: id, label: label, def: def === undefined ? "" : def }, o || {}); }
+  function text(id, label, def, o) { return Object.assign({ t: "text", id: id, label: label, def: def || "" }, o || {}); }
+  function sel(id, label, opts, def, o) { return Object.assign({ t: "sel", id: id, label: label, opts: opts, def: def }, o || {}); }
+  function seg(id, label, opts, def, o) { return Object.assign({ t: "seg", id: id, label: label, opts: opts, def: def }, o || {}); }
+  function chk(id, label, def, o) { return Object.assign({ t: "chk", id: id, label: label, def: !!def }, o || {}); }
+  function chks(label, opts) { return { t: "chks", label: label, opts: opts }; }
+  function when(show, fields) { return { t: "when", show: show, fields: fields }; }
+  function box(label, fields) { return { t: "box", label: label, fields: fields }; }
+  function val(id, label, of) { return { t: "val", id: id, label: label, of: of }; }
+  function hyp(param, def, o) { return Object.assign({ t: "hyp", param: param, def: def === undefined ? "" : def }, o || {}); }
+  function note(html) { return { t: "note", html: html }; }
+  var FILTER = { t: "filter" }, SPLIT = { t: "split" };
+  var isData = function (v) { return v.src === "data"; }, isSum = function (v) { return v.src === "sum"; };
+  var isTest = function (v) { return v.perform === "test"; }, isCI = function (v) { return v.perform === "ci"; };
+  var SRC = seg("src", "Data", [["data", "Columns in the sheet"], ["sum", "Summary statistics"]], "data");
+  var PERFORM = seg("perform", "Perform", [["test", "Hypothesis test"], ["ci", "Confidence interval"]], "test");
+  var LEVEL = num("level", "Confidence level", "0.95");
+  var PSHADE = chk("pshade", "Show the P-value region on a curve", false);
+  function inference(param, def) { return [PERFORM, when(isTest, [hyp(param, def), PSHADE]), when(isCI, [LEVEL])]; }
+  var LABELS = [text("xlab", "X-axis label", "", { hint: "Optional" }), text("main", "Graph title", "", { hint: "Optional" })];
+
+  // ------------------------------------------------------------------ shared code pieces
+  function pre(v) {
+    var L = ["d <- data"];
+    if (v.wcol && !blankv(v.wval)) {
+      var op = { eq: "==", ne: "!=", lt: "<", le: "<=", gt: ">", ge: ">=" }[v.wop || "eq"];
+      L.push("d <- subset(d, " + rname(v.wcol) + " " + op + " " + lit(v.wval) + ")");
+    }
+    return L;
+  }
+  function numCheck(name, as) { return ".num(" + C(name) + ", " + q(name) + ")"; }
+  function title(v, fallback) { return rstr(blankv(v.main) ? fallback : v.main); }
+  function xlab(v, fallback) { return rstr(blankv(v.xlab) ? fallback : v.xlab); }
+  function claimR(param, v) { return "claim = list(h0 = " + rstr("H0: " + param + " = " + String(v.h0).trim()) + ", ha = " + rstr("HA: " + param + " " + SYM[v.alt || "ne"] + " " + String(v.h0).trim()) + ")"; }
+  function pshadeR(v, dist, pars, stat) { return v.perform === "test" && v.pshade ? [".wb_pshade(" + rstr(dist) + ", " + pars + ", " + stat + ", " + rstr(ALT[v.alt || "ne"]) + ", main = \"P-value region\")"] : []; }
+  function hasShade(v) { return v.perform === "test" && !!v.pshade; }
+  // two-sample data: two columns, or one column of values with one of group labels
+  var TWO_SRC = seg("src", "Data", [["data", "Two columns"], ["grp", "Values and groups"], ["sum", "Summary statistics"]], "data");
+  var isTwoCols = function (v) { return v.src === "data"; }, isGrp = function (v) { return v.src === "grp"; };
+  var TWO_DATA = [when(isTwoCols, [col("c1", "Sample 1"), col("c2", "Sample 2")]),
+    when(isGrp, [col("vals", "Values"), col("grp", "Groups", { any: true }), val("g1", "Sample 1 is group", "grp"), val("g2", "Sample 2 is group", "grp")])];
+  function twoSamples(v, L, K, numeric) {
+    if (v.src === "grp") {
+      needCol(v, "vals", "the values column"); needCol(v, "grp", "the groups column");
+      if (blankv(v.g1) || blankv(v.g2)) throw ue("Choose which groups are sample 1 and sample 2.");
+      L.push("x1 <- " + C(v.vals) + "[" + C(v.grp) + " == " + lit(v.g1) + "]");
+      L.push("x2 <- " + C(v.vals) + "[" + C(v.grp) + " == " + lit(v.g2) + "]");
+      if (numeric !== false) K.push(numCheck(v.vals));
+      return [v.vals + " (" + v.g1 + ")", v.vals + " (" + v.g2 + ")"];
+    }
+    needCol(v, "c1", "sample 1"); needCol(v, "c2", "sample 2");
+    L.push("x1 <- " + C(v.c1)); L.push("x2 <- " + C(v.c2));
+    if (numeric !== false) { K.push(numCheck(v.c1)); K.push(numCheck(v.c2)); }
+    return [v.c1, v.c2];
+  }
+  // several groups: columns side by side, or values and groups
+  var MANY_SRC = seg("src", "Data", [["data", "One column per group"], ["grp", "Values and groups"]], "data");
+  var MANY_DATA = [when(isData, [cols("cs", "Columns", { min: 2 })]), when(isGrp, [col("vals", "Values"), col("grp", "Groups", { any: true })])];
+  function manySamples(v, L, K) {
+    if (v.src === "grp") {
+      needCol(v, "vals", "the values column"); needCol(v, "grp", "the groups column");
+      L.push("values <- " + C(v.vals)); L.push("group <- factor(" + C(v.grp) + ")");
+      L.push("keep <- !is.na(values) & !is.na(group)"); L.push("values <- values[keep]; group <- droplevels(group[keep])");
+      K.push(numCheck(v.vals));
+      return v.vals + " by " + v.grp;
+    }
+    if (!v.cs || v.cs.length < 2) throw ue("Choose at least two columns.");
+    L.push("s <- stack(d[c(" + v.cs.map(q).join(", ") + ")])");
+    L.push("s <- s[!is.na(s$values), ]");
+    L.push("values <- s$values; group <- factor(s$ind, levels = c(" + v.cs.map(q).join(", ") + "))");
+    v.cs.forEach(function (c) { K.push(numCheck(c)); });
+    return v.cs.join(", ");
+  }
+  function testRows(v, extra, statLabel, stat, pv) { return extra.concat(["`" + statLabel + "` = " + stat, "`P-value` = .p(" + pv + ")"]); }
+
+  // ------------------------------------------------------------------ the library
+  var GROUPS = [
+    ["data", "Data tools"], ["describe", "Describe data"], ["graphs", "Graphs"], ["dist", "Distributions"],
+    ["means", "Means"], ["props", "Proportions"], ["vars", "Variances"], ["nonpar", "Nonparametric (medians)"],
+    ["regr", "Regression and correlation"], ["anova", "ANOVA"], ["chisq", "Chi-square tests"], ["ss", "Sample size"], ["r", "R"]
+  ];
+  var LIST = [];
+  function def(m) { LIST.push(m); return m; }
+
+  // ============================================================ describe
+  var STATS = [["n", "n", 1], ["mean", "Mean", 1], ["variance", "Variance", 1], ["sd", "Std. dev.", 1], ["se", "Std. error", 1],
+    ["median", "Median", 1], ["range", "Range", 1], ["min", "Min", 1], ["max", "Max", 1], ["q1", "Q1", 1], ["q3", "Q3", 1],
+    ["iqr", "IQR", 0], ["mode", "Mode", 1], ["sum", "Sum", 0], ["sumsq", "Sum of squares", 0], ["cv", "Coef. of variation", 0]];
+  var STAT_R = { n: "length(x)", mean: "mean(x)", variance: "var(x)", sd: "sd(x)", se: "sd(x) / sqrt(length(x))", median: "median(x)",
+    range: "max(x) - min(x)", min: "min(x)", max: "max(x)", q1: "quantile(x, 0.25, type = 2)", q3: "quantile(x, 0.75, type = 2)",
+    iqr: "quantile(x, 0.75, type = 2) - quantile(x, 0.25, type = 2)", mode: "names(which(table(x) == max(table(x))))", sum: "sum(x)", sumsq: "sum(x^2)", cv: "100 * sd(x) / mean(x)" };
+  def({ id: "summary", group: "describe", name: "Summary statistics", find: "mean median mode standard deviation variance quartiles five number",
+    fields: [cols("cs", "Columns"), chks("Statistics", STATS.map(function (s) { return ["st_" + s[0], s[1], s[2]]; })),
+      text("pcts", "Percentiles", "", { hint: "Optional, for example 10, 90" }), col("counts", "Counts column", { optional: true, hint: "Only when each value is listed once with how many times it occurs" }), FILTER, SPLIT],
+    gen: function (v) {
+      if (!v.cs || !v.cs.length) throw ue("Choose at least one column.");
+      var stats = STATS.filter(function (s) { return v["st_" + s[0]]; }).map(function (s) { return s[0]; });
+      if (!stats.length) throw ue("Choose at least one statistic.");
+      var pcts = blankv(v.pcts) ? [] : String(v.pcts).split(/[,\s]+/).filter(Boolean).map(function (p) { if (!(Number(p) >= 0 && Number(p) <= 100)) throw ue("Percentiles must be numbers from 0 to 100."); return Number(p); });
+      if (v.counts && v.cs.length > 1) throw ue("A counts column works with one column of values at a time.");
+      var L = pre(v), K = [], R = [], pv = "c(" + pcts.join(", ") + ")", st = "c(" + stats.map(rstr).join(", ") + ")";
+      v.cs.forEach(function (c) { K.push(numCheck(c)); });
+      if (v.counts) K.push(numCheck(v.counts));
+      var body = function (expr) {
+        var b = ["x <- " + expr, "x <- x[!is.na(x)]"];
+        stats.forEach(function (s) { b.push(STAT_R[s]); });
+        if (pcts.length) b.push("quantile(x, " + pv + " / 100, type = 2)");
+        return b;
+      };
+      if (v.by) {
+        var c0 = v.cs[0];
+        L.push("for (g in sort(unique(" + C(v.by) + "))) {");
+        L.push("  x <- " + C(c0) + "[" + C(v.by) + " == g]  # " + c0 + " for one group");
+        body("x").slice(1).forEach(function (l) { L.push("  " + l); });
+        L.push("}");
+        R.push(".out <- list()");
+        v.cs.forEach(function (c) {
+          R.push("for (g in sort(unique(" + C(v.by) + "))) { .x <- .num(" + C(c) + "[" + C(v.by) + " == g], " + q(c) + "); .out[[paste0(" + q(c) + ", \" (\", " + rstr(v.by) + ", \" = \", g, \")\")]] <- .describe(.x, " + st + ", " + pv + ") }");
+        });
+      } else if (v.counts) {
+        L.push("x <- rep(" + C(v.cs[0]) + ", " + C(v.counts) + ")  # each value repeated by its count");
+        body("x").slice(1).forEach(function (l) { L.push(l); });
+        R.push(".out <- list(); .out[[" + q(v.cs[0]) + "]] <- .describe(rep(" + C(v.cs[0]) + ", " + C(v.counts) + ")[!is.na(rep(" + C(v.cs[0]) + ", " + C(v.counts) + "))], " + st + ", " + pv + ")");
+      } else {
+        v.cs.forEach(function (c, i) { if (i) L.push(""); L.push("# " + c); body(C(c)).forEach(function (l) { L.push(l); }); });
+        R.push(".out <- list()");
+        v.cs.forEach(function (c) { R.push(".out[[" + q(c) + "]] <- .describe(.num(" + C(c) + ", " + q(c) + "), " + st + ", " + pv + ")"); });
+      }
+      R.push(".lab <- names(.out[[1]])");
+      R.push(".df <- data.frame(Statistic = .lab, check.names = FALSE, stringsAsFactors = FALSE)");
+      R.push("for (k in names(.out)) .df[[k]] <- I(unname(.out[[k]]))");
+      R.push(".res <- list(tables = list(.tab(.df, \"Summary statistics\")))");
+      return { pre: L, check: K, res: R, sub: v.cs.join(", ") + (v.by ? " by " + v.by : "") };
+    } });
+
+  var FREQ = [["count", "Frequency", 1], ["rel", "Relative frequency", 1], ["pct", "Percent", 0], ["cum", "Cumulative frequency", 0], ["cumrel", "Cumulative relative frequency", 0]];
+  def({ id: "freq", group: "describe", name: "Frequency table", find: "count classes relative cumulative categories",
+    fields: [col("c", "Column", { any: true }), chks("Show", FREQ.map(function (s) { return ["fs_" + s[0], s[1], s[2]]; })),
+      chk("bin", "Group numbers into classes", false), when(function (v) { return v.bin; }, [num("start", "Lower limit of the first class"), num("width", "Class width")]), FILTER],
+    gen: function (v) {
+      needCol(v, "c", "a column");
+      var show = FREQ.filter(function (s) { return v["fs_" + s[0]]; }).map(function (s) { return s[0]; });
+      if (!show.length) throw ue("Choose at least one thing to show.");
+      var L = pre(v), K = [], R = [];
+      L.push("x <- " + C(v.c)); L.push("x <- x[!is.na(x) & x != \"\"]");
+      if (v.bin) {
+        K.push(numCheck(v.c));
+        var s0 = rnum(v.start, "the lower limit"), w = rnum(v.width, "the class width");
+        K.push("if (" + w + " <= 0) stop(\"The class width must be more than 0.\")");
+        K.push("if (any(.num(" + C(v.c) + ") < " + s0 + ")) stop(\"Some values are below the lower limit of the first class.\")");
+        L.push("breaks <- seq(" + s0 + ", by = " + w + ", length.out = floor((max(x) - " + s0 + ") / " + w + ") + 2)");
+        L.push("classes <- cut(x, breaks, right = FALSE)  # each class includes its lower limit");
+        L.push("tab <- table(classes)");
+      } else L.push("tab <- table(x)");
+      var lines = { count: "tab", rel: "prop.table(tab)", pct: "100 * prop.table(tab)", cum: "cumsum(tab)", cumrel: "cumsum(prop.table(tab))" };
+      show.forEach(function (s) { L.push(lines[s]); });
+      R.push(".df <- data.frame(" + rstr(v.bin ? "Class" : v.c) + " = names(tab), check.names = FALSE, stringsAsFactors = FALSE)");
+      var labels = { count: "Frequency", rel: "Relative frequency", pct: "Percent", cum: "Cumulative frequency", cumrel: "Cumulative relative frequency" };
+      show.forEach(function (s) { R.push(".df[[" + rstr(labels[s]) + "]] <- as.numeric(" + lines[s] + ")"); });
+      R.push(".res <- list(tables = list(.tab(.df, \"Frequency table\")))");
+      return { pre: L, check: K, res: R, sub: v.c };
+    } });
+
+  def({ id: "twoway", group: "describe", name: "Two-way table", find: "contingency cross tab row column percent",
+    fields: [seg("src", "Data", [["data", "Two columns"], ["sum", "Counts I have"]], "data"),
+      when(isData, [col("rv", "Row variable", { any: true }), col("cv", "Column variable", { any: true })]),
+      when(isSum, [text("counts", "Counts", "", { area: true, hint: "One row of the table per line, counts separated by spaces or commas" }),
+        text("rlabs", "Row labels", "", { hint: "Optional, separated by commas" }), text("clabs", "Column labels", "", { hint: "Optional, separated by commas" })]),
+      chks("Show", [["tw_rowp", "Row percents", 0], ["tw_colp", "Column percents", 0], ["tw_totp", "Percents of total", 0], ["tw_exp", "Expected counts", 0]]),
+      chk("test", "Chi-square test for independence", false), when(isData, [FILTER])],
+    gen: function (v) {
+      var L = v.src === "sum" ? [] : pre(v), K = [], R = [], sub;
+      if (v.src === "sum") {
+        var rows = String(v.counts || "").trim().split(/\n+/).map(function (l) { return l.trim().split(/[\s,;]+/).filter(Boolean); }).filter(function (r) { return r.length; });
+        if (rows.length < 2) throw ue("Enter at least two rows of counts.");
+        var w = rows[0].length;
+        if (w < 2 || rows.some(function (r) { return r.length !== w; })) throw ue("Every row needs the same number of counts, at least two.");
+        rows.forEach(function (r) { r.forEach(function (c) { if (!/^\d+(\.\d+)?$/.test(c)) throw ue("Counts must be numbers. Check \"" + c + "\"."); }); });
+        var rl = blankv(v.rlabs) ? rows.map(function (_, i) { return "Row " + (i + 1); }) : String(v.rlabs).split(",").map(function (s) { return s.trim(); });
+        var cl = blankv(v.clabs) ? rows[0].map(function (_, i) { return "Col " + (i + 1); }) : String(v.clabs).split(",").map(function (s) { return s.trim(); });
+        if (rl.length !== rows.length || cl.length !== w) throw ue("The number of labels must match the rows and columns of counts.");
+        L.push("tab <- matrix(c(" + rows.map(function (r) { return r.join(", "); }).join(",\n              ") + "), nrow = " + rows.length + ", byrow = TRUE,");
+        L.push("              dimnames = list(c(" + rl.map(rstr).join(", ") + "), c(" + cl.map(rstr).join(", ") + ")))");
+        L.push("tab <- as.table(tab)");
+        sub = "Counts entered";
+      } else {
+        needCol(v, "rv", "the row variable"); needCol(v, "cv", "the column variable");
+        L.push("tab <- table(" + C(v.rv) + ", " + C(v.cv) + ")");
+        sub = v.rv + " by " + v.cv;
+      }
+      L.push("addmargins(tab)");
+      R.push(".mt <- function(m, cap) { m <- as.matrix(m); .df <- data.frame(Row = rownames(m), check.names = FALSE, stringsAsFactors = FALSE); for (j in seq_len(ncol(m))) .df[[colnames(m)[j]]] <- as.numeric(m[, j]); .tab(.df, cap) }");
+      R.push(".tabs <- list(.mt(addmargins(tab), \"Counts\"))");
+      if (v.tw_rowp) { L.push("100 * prop.table(tab, 1)  # row percents"); R.push(".tabs[[length(.tabs) + 1]] <- .mt(addmargins(100 * prop.table(tab, 1), 2), \"Row percents\")"); }
+      if (v.tw_colp) { L.push("100 * prop.table(tab, 2)  # column percents"); R.push(".tabs[[length(.tabs) + 1]] <- .mt(addmargins(100 * prop.table(tab, 2), 1), \"Column percents\")"); }
+      if (v.tw_totp) { L.push("100 * prop.table(tab)  # percents of total"); R.push(".tabs[[length(.tabs) + 1]] <- .mt(addmargins(100 * prop.table(tab)), \"Percents of total\")"); }
+      if (v.tw_exp || v.test) L.push("test <- chisq.test(tab, correct = FALSE)");
+      if (v.tw_exp) { L.push("test$expected"); R.push(".tabs[[length(.tabs) + 1]] <- .mt(suppressWarnings(chisq.test(tab, correct = FALSE))$expected, \"Expected counts\")"); }
+      if (v.test) { L.push("test"); R.push(".tt <- suppressWarnings(chisq.test(tab, correct = FALSE))"); R.push(".tabs[[length(.tabs) + 1]] <- .kv(\"Chi-square test\", DF = unname(.tt$parameter), `Chi-square` = unname(.tt$statistic), `P-value` = .p(.tt$p.value))"); }
+      R.push(".res <- list(tables = .tabs)");
+      return { pre: L, check: K, res: R, sub: sub };
+    } });
+
+  def({ id: "corr", group: "describe", name: "Correlation matrix", find: "correlation covariance r",
+    fields: [cols("cs", "Columns", { min: 2 }), chk("cov", "Also show covariances", false), FILTER],
+    gen: function (v) {
+      if (!v.cs || v.cs.length < 2) throw ue("Choose at least two columns.");
+      var L = pre(v), K = v.cs.map(function (c) { return numCheck(c); }), sel = "d[c(" + v.cs.map(q).join(", ") + ")]";
+      L.push("cor(" + sel + ", use = \"pairwise.complete.obs\")");
+      if (v.cov) L.push("cov(" + sel + ", use = \"pairwise.complete.obs\")");
+      var R = [".m2 <- function(m, cap) { .df <- data.frame(` ` = rownames(m), check.names = FALSE, stringsAsFactors = FALSE); for (j in seq_len(ncol(m))) .df[[colnames(m)[j]]] <- m[, j]; .tab(.df, cap) }",
+        ".dd <- as.data.frame(lapply(" + sel + ", function(z) as.numeric(z)), check.names = FALSE)",
+        ".res <- list(tables = list(.m2(cor(.dd, use = \"pairwise.complete.obs\"), \"Correlations\")" + (v.cov ? ", .m2(cov(.dd, use = \"pairwise.complete.obs\"), \"Covariances\")" : "") + "))"];
+      return { pre: L, check: K, res: R, sub: v.cs.join(", ") };
+    } });
+
+  // ============================================================ graphs
+  def({ id: "hist", group: "graphs", name: "Histogram", find: "distribution shape bins classes",
+    fields: [col("c", "Column"), seg("bins", "Classes", [["auto", "Chosen by R"], ["set", "Set them myself"]], "auto"),
+      when(function (v) { return v.bins === "set"; }, [num("start", "Lower limit of the first class"), num("width", "Class width")]),
+      seg("type", "Bar heights", [["freq", "Frequency"], ["rel", "Relative frequency"], ["dens", "Density"]], "freq"),
+      chk("normal", "Add a normal curve", false)].concat(LABELS, [FILTER, SPLIT]),
+    gen: function (v) {
+      needCol(v, "c", "a column");
+      var L = pre(v), K = [numCheck(v.c)], R = [];
+      var yl = { freq: "Frequency", rel: "Relative frequency", dens: "Density" }[v.type || "freq"];
+      var one = function (ind, expr, main) {
+        var b = [ind + "x <- " + expr, ind + "x <- x[!is.na(x)]"];
+        if (v.bins === "set") {
+          var s0 = rnum(v.start, "the lower limit"), w = rnum(v.width, "the class width");
+          b.push(ind + "breaks <- seq(" + s0 + ", by = " + w + ", length.out = floor((max(x) - " + s0 + ") / " + w + ") + 2)");
+          b.push(ind + "h <- hist(x, breaks = breaks, right = FALSE, plot = FALSE)  # each class includes its lower limit");
+        } else b.push(ind + "h <- hist(x, right = FALSE, plot = FALSE)");
+        if (v.type === "rel") b.push(ind + "h$counts <- h$counts / sum(h$counts)");
+        if (v.type === "dens") b.push(ind + "h$counts <- h$density");
+        b.push(ind + "plot(h, col = \"#8fc1ad\", border = \"#1f5e4a\", main = " + main + ", xlab = " + xlab(v, v.c) + ", ylab = " + rstr(yl) + ", xaxt = \"n\", ylim = c(0, max(h$counts) * 1.12))");
+        b.push(ind + "axis(1, at = h$breaks)");
+        if (v.normal) {
+          var k = v.type === "freq" ? " * n * diff(h$breaks)[1]" : v.type === "rel" ? " * diff(h$breaks)[1]" : "";
+          b.push(ind + "m <- mean(x); s <- sd(x); n <- length(x)");
+          b.push(ind + "curve(dnorm(x, m, s)" + k + ", add = TRUE, lwd = 2, col = \"#b5532a\")");
+        }
+        return b;
+      };
+      if (v.bins === "set") K.push("if (" + rnum(v.width, "the class width") + " <= 0) stop(\"The class width must be more than 0.\")");
+      if (v.bins === "set") K.push("if (any(.num(" + C(v.c) + ") < " + rnum(v.start, "the lower limit") + ")) stop(\"Some values are below the lower limit of the first class.\")");
+      if (v.by) {
+        L.push("groups <- sort(unique(" + C(v.by) + "))");
+        L.push("par(mfrow = c(length(groups), 1))");
+        L.push("for (g in groups) {");
+        one("  ", C(v.c) + "[" + C(v.by) + " == g]", "paste(" + rstr(v.by + " = ") + ", g)").forEach(function (l) { L.push(l); });
+        L.push("}");
+        R.push(".res <- list(alt = paste(\"Histograms of " + v.c.replace(/"/g, "") + " for each value of " + v.by.replace(/"/g, "") + ".\"))");
+      } else {
+        one("", C(v.c), title(v, "Histogram of " + v.c)).forEach(function (l) { L.push(l); });
+        R.push(".gd <- data.frame(Class = paste0(\"[\", head(h$breaks, -1), \", \", h$breaks[-1], \")\"), check.names = FALSE)");
+        R.push(".gd[[" + rstr(yl) + "]] <- h$counts");
+        R.push(".res <- list(alt = paste0(\"Histogram of " + v.c.replace(/"/g, "") + " with \", length(h$counts), \" classes from \", h$breaks[1], \" to \", tail(h$breaks, 1), \".\"), gdata = .tab(.gd, \"Graph data\"))");
+      }
+      return { pre: [".wb_par()"].concat(L), check: K, res: R, plot: true, tall: !!v.by, sub: v.c + (v.by ? " by " + v.by : ""), hidePre: 1 };
+    } });
+
+  def({ id: "dot", group: "graphs", name: "Dotplot", find: "dot plot",
+    fields: [col("c", "Column")].concat(LABELS, [FILTER, SPLIT]),
+    gen: function (v) {
+      needCol(v, "c", "a column");
+      var L = pre(v), K = [numCheck(v.c)];
+      if (v.by) L.push("stripchart(split(" + C(v.c) + ", " + C(v.by) + "), method = \"stack\", offset = 0.5, pch = 19, col = \"#1f5e4a\", main = " + title(v, "Dotplot of " + v.c) + ", xlab = " + xlab(v, v.c) + ", las = 1)");
+      else L.push("stripchart(" + C(v.c) + ", method = \"stack\", offset = 0.5, at = 0.08, pch = 19, col = \"#1f5e4a\", main = " + title(v, "Dotplot of " + v.c) + ", xlab = " + xlab(v, v.c) + ", ylim = c(0, 1.5))");
+      var R = [".x <- .num(" + C(v.c) + "); .t <- table(.x)", ".res <- list(alt = paste0(\"Dotplot of " + v.c.replace(/"/g, "") + ", \", length(.x), \" values from \", min(.x), \" to \", max(.x), \".\"), gdata = .tab(data.frame(Value = as.numeric(names(.t)), Count = as.numeric(.t)), \"Graph data\"))"];
+      return { pre: [".wb_par()"].concat(L), check: K, res: R, plot: true, sub: v.c + (v.by ? " by " + v.by : ""), hidePre: 1 };
+    } });
+
+  def({ id: "stem", group: "graphs", name: "Stem-and-leaf plot", find: "stem leaf",
+    fields: [col("c", "Column"), sel("scale", "Stem length", [["1", "R's choice"], ["2", "Split stems (about twice as many lines)"], ["0.5", "Fewer lines"]], "1"), FILTER],
+    gen: function (v) {
+      needCol(v, "c", "a column");
+      var L = pre(v), sc = v.scale && v.scale !== "1" ? ", scale = " + v.scale : "";
+      L.push("stem(" + C(v.c) + sc + ")");
+      return { pre: L, check: [numCheck(v.c)], res: [".res <- list(pre = paste(capture.output(stem(.num(" + C(v.c) + ")" + sc + ")), collapse = \"\\n\"))"], sub: v.c };
+    } });
+
+  def({ id: "box", group: "graphs", name: "Boxplot", find: "box whisker five number outliers",
+    fields: [cols("cs", "Columns"), chk("fences", "Use fences to show outliers", false), chk("horiz", "Draw horizontally", false)].concat(LABELS, [FILTER, SPLIT]),
+    gen: function (v) {
+      if (!v.cs || !v.cs.length) throw ue("Choose at least one column.");
+      if (v.by && v.cs.length > 1) throw ue("To split by a group, choose one column.");
+      var L = pre(v), K = v.cs.map(function (c) { return numCheck(c); });
+      L.push("five <- function(x) { x <- x[!is.na(x)]; q <- quantile(x, c(0.25, 0.75), type = 2)");
+      if (v.fences) {
+        L.push("  lo <- q[1] - 1.5 * (q[2] - q[1]); hi <- q[2] + 1.5 * (q[2] - q[1])");
+        L.push("  list(stats = c(min(x[x >= lo]), q[1], median(x), q[2], max(x[x <= hi])), out = x[x < lo | x > hi]) }");
+      } else L.push("  list(stats = c(min(x), q[1], median(x), q[2], max(x)), out = numeric(0)) }");
+      if (v.by) L.push("parts <- lapply(split(" + C(v.cs[0]) + ", " + C(v.by) + "), five)");
+      else L.push("parts <- list(" + v.cs.map(function (c) { return rstr(c) + " = five(" + C(c) + ")"; }).join(", ") + ")");
+      L.push("b <- list(stats = sapply(parts, `[[`, \"stats\"), n = rep(1, length(parts)), names = names(parts),");
+      L.push("          out = unlist(lapply(parts, `[[`, \"out\")), group = rep(seq_along(parts), sapply(parts, function(p) length(p$out))))");
+      L.push("bxp(b, horizontal = " + (v.horiz ? "TRUE" : "FALSE") + ", boxfill = \"#8fc1ad\", outpch = 8, main = " + title(v, "Boxplot") + ", " + (v.horiz ? "xlab" : "ylab") + " = " + xlab(v, v.by ? v.cs[0] : "") + ")");
+      var R = [".fd <- data.frame(` ` = c(\"Min or lower whisker\", \"Q1\", \"Median\", \"Q3\", \"Max or upper whisker\"), check.names = FALSE)",
+        "for (k in names(parts)) .fd[[k]] <- parts[[k]]$stats",
+        ".res <- list(alt = paste0(\"Boxplot of \", paste(names(parts), collapse = \", \"), \".\"), gdata = .tab(.fd, \"Graph data (quartiles by the textbook rule)\"))"];
+      return { pre: [".wb_par()"].concat(L), check: K, res: R, plot: true, sub: v.cs.join(", ") + (v.by ? " by " + v.by : ""), hidePre: 1 };
+    } });
+
+  function catSource() {
+    return [seg("src", "Data", [["data", "A column of categories"], ["sum", "Categories with counts"]], "data"),
+      when(isData, [col("c", "Column", { any: true })]), when(isSum, [col("cat", "Categories", { any: true }), col("cnt", "Counts")])];
+  }
+  function catTable(v, L, K) {
+    if (v.src === "sum") { needCol(v, "cat", "the categories column"); needCol(v, "cnt", "the counts column"); K.push(numCheck(v.cnt)); L.push("tab <- setNames(" + C(v.cnt) + ", " + C(v.cat) + ")"); L.push("tab <- tab[!is.na(tab)]"); return v.cat; }
+    needCol(v, "c", "a column"); L.push("tab <- table(" + C(v.c) + "[" + C(v.c) + " != \"\"])"); return v.c;
+  }
+  def({ id: "bar", group: "graphs", name: "Bar chart", find: "bar plot categories pareto",
+    fields: catSource().concat([seg("type", "Bar heights", [["freq", "Frequency"], ["rel", "Relative frequency"]], "freq"), chk("pareto", "Order bars from tallest to shortest", false)], LABELS, [when(isData, [FILTER])]),
+    gen: function (v) {
+      var L = v.src === "sum" ? [] : pre(v), K = [], name = catTable(v, L, K);
+      if (v.pareto) L.push("tab <- sort(tab, decreasing = TRUE)");
+      var h = v.type === "rel" ? "prop.table(tab)" : "tab";
+      L.push("barplot(" + h + ", col = \"#8fc1ad\", border = \"#1f5e4a\", main = " + title(v, "Bar chart of " + name) + ", xlab = " + xlab(v, name) + ", ylab = " + rstr(v.type === "rel" ? "Relative frequency" : "Frequency") + ")");
+      var R = [".res <- list(alt = paste0(\"Bar chart with \", length(tab), \" bars.\"), gdata = .tab(data.frame(Category = names(tab), Height = as.numeric(" + h + "), check.names = FALSE), \"Graph data\"))"];
+      return { pre: [".wb_par()"].concat(L), check: K, res: R, plot: true, sub: name, hidePre: 1 };
+    } });
+  def({ id: "pie", group: "graphs", name: "Pie chart", find: "pie circle categories",
+    fields: catSource().concat([chk("pct", "Label slices with percents", true), text("main", "Graph title", "", { hint: "Optional" }), when(isData, [FILTER])]),
+    gen: function (v) {
+      var L = v.src === "sum" ? [] : pre(v), K = [], name = catTable(v, L, K);
+      var lab = v.pct ? "paste0(names(tab), \" (\", round(100 * prop.table(tab), 1), \"%)\")" : "names(tab)";
+      L.push("pie(tab, labels = " + lab + ", col = c(\"#8fc1ad\", \"#f2cf4a\", \"#9db4d6\", \"#d9a47f\", \"#c3b1d9\", \"#b9c97a\", \"#e8a3b5\", \"#a7d3e0\"), main = " + title(v, "Pie chart of " + name) + ")");
+      var R = [".res <- list(alt = paste0(\"Pie chart with \", length(tab), \" slices.\"), gdata = .tab(data.frame(Category = names(tab), Count = as.numeric(tab), Percent = as.numeric(100 * prop.table(tab)), check.names = FALSE), \"Graph data\"))"];
+      return { pre: [".wb_par(mar = c(1, 1, 2.8, 1))"].concat(L), check: K, res: R, plot: true, sub: name, hidePre: 1 };
+    } });
+
+  def({ id: "scatter", group: "graphs", name: "Scatterplot", find: "scatter plot xy relationship",
+    fields: [col("x", "X variable"), col("y", "Y variable"), chk("line", "Add the least-squares line", false)].concat([text("main", "Graph title", "", { hint: "Optional" }), FILTER]),
+    gen: function (v) {
+      needCol(v, "x", "the X variable"); needCol(v, "y", "the Y variable");
+      var L = pre(v);
+      L.push("plot(" + C(v.x) + ", " + C(v.y) + ", pch = 19, col = \"#1f5e4a\", xlab = " + rstr(v.x) + ", ylab = " + rstr(v.y) + ", main = " + title(v, "Scatterplot") + ")");
+      if (v.line) L.push("abline(lm(" + rname(v.y) + " ~ " + rname(v.x) + ", data = d), lwd = 2, col = \"#b5532a\")");
+      return { pre: [".wb_par()"].concat(L), check: [numCheck(v.x), numCheck(v.y)], res: [".res <- list(alt = \"Scatterplot of " + v.y.replace(/"/g, "") + " against " + v.x.replace(/"/g, "") + ".\", gdata = .tab(data.frame(X = d[[" + q(v.x) + "]], Y = d[[" + q(v.y) + "]]), \"Graph data\"))"], plot: true, sub: v.y + " vs " + v.x, hidePre: 1 };
+    } });
+  def({ id: "qq", group: "graphs", name: "Normal probability plot", find: "qq quantile normal plot normality",
+    fields: [col("c", "Column"), chk("line", "Add a reference line", true), FILTER],
+    gen: function (v) {
+      needCol(v, "c", "a column");
+      var L = pre(v);
+      L.push("qqnorm(" + C(v.c) + ", pch = 19, col = \"#1f5e4a\", main = " + rstr("Normal probability plot of " + v.c) + ")");
+      if (v.line) L.push("qqline(" + C(v.c) + ", lwd = 2, col = \"#b5532a\")");
+      return { pre: [".wb_par()"].concat(L), check: [numCheck(v.c)], res: [".res <- list(alt = \"Normal probability plot of " + v.c.replace(/"/g, "") + ".\")"], plot: true, sub: v.c, hidePre: 1 };
+    } });
+  def({ id: "timeplot", group: "graphs", name: "Time series plot", find: "time line order",
+    fields: [col("c", "Values"), col("tcol", "Time column", { optional: true, any: true, hint: "Optional. Without one, values are plotted in row order." })].concat(LABELS),
+    gen: function (v) {
+      needCol(v, "c", "the values column");
+      var L = pre(v);
+      if (v.tcol) L.push("plot(" + C(v.tcol) + ", " + C(v.c) + ", type = \"b\", pch = 19, col = \"#1f5e4a\", xlab = " + xlab(v, v.tcol) + ", ylab = " + rstr(v.c) + ", main = " + title(v, "Time series plot") + ")");
+      else L.push("plot(" + C(v.c) + ", type = \"b\", pch = 19, col = \"#1f5e4a\", xlab = " + xlab(v, "Order") + ", ylab = " + rstr(v.c) + ", main = " + title(v, "Time series plot") + ")");
+      return { pre: [".wb_par()"].concat(L), check: [numCheck(v.c)], res: [".res <- list(alt = \"Time series plot of " + v.c.replace(/"/g, "") + ".\")"], plot: true, sub: v.c, hidePre: 1 };
+    } });
+
+  // ============================================================ distributions
+  var DISTS = {
+    norm: { name: "Normal", cont: true, pars: [["mean", "Mean", "0"], ["sd", "Standard deviation", "1"]], fn: "norm" },
+    t: { name: "t", cont: true, pars: [["df", "Degrees of freedom", ""]], fn: "t" },
+    chisq: { name: "Chi-square", cont: true, pars: [["df", "Degrees of freedom", ""]], fn: "chisq" },
+    f: { name: "F", cont: true, pars: [["df1", "Numerator degrees of freedom", ""], ["df2", "Denominator degrees of freedom", ""]], fn: "f" },
+    unif: { name: "Uniform", cont: true, pars: [["min", "Minimum", "0"], ["max", "Maximum", "1"]], fn: "unif" },
+    exp: { name: "Exponential", cont: true, pars: [["rate", "Rate", "1"]], fn: "exp" },
+    binom: { name: "Binomial", cont: false, pars: [["size", "Number of trials n", ""], ["prob", "Probability of success p", ""]], fn: "binom" },
+    pois: { name: "Poisson", cont: false, pars: [["lambda", "Mean", ""]], fn: "pois" }
+  };
+  function distDef(key) {
+    var D = DISTS[key];
+    var fields = D.pars.map(function (p) { return num(p[0], p[1], p[2]); });
+    if (D.cont) fields.push(seg("find", "Find", [["p", "A probability"], ["x", "A cutoff value"]], "p"));
+    fields.push({ t: "prob", cont: D.cont });
+    return def({ id: "d_" + key, group: "dist", name: D.name, find: "probability calculator distribution " + D.name, fields: fields, dist: key,
+      gen: function (v) {
+        var pv = D.pars.map(function (p) { return rnum(v[p[0]], p[1].toLowerCase()); });
+        var args = pv.length ? ", " + pv.join(", ") : "";
+        var parsR = "list(" + D.pars.map(function (p, i) { return p[0] + " = " + pv[i]; }).join(", ") + ")";
+        var fn = D.fn, L = [], R = [], K = [];
+        var parDesc = D.pars.map(function (p, i) { return p[1].replace(/ p$| n$/, "") + " " + String(v[p[0]]).trim(); }).join(", ");
+        if (key === "binom") K.push("if (" + pv[1] + " < 0 || " + pv[1] + " > 1) stop(\"p must be between 0 and 1.\")");
+        if (key === "norm") K.push("if (" + pv[1] + " <= 0) stop(\"The standard deviation must be more than 0.\")");
+        if (v.find === "x") {
+          var side = v.qside || "le", pr = rnum(v.qp, "the probability");
+          K.push("if (" + pr + " <= 0 || " + pr + " >= 1) stop(\"The probability must be between 0 and 1.\")");
+          L.push("q" + fn + "(" + pr + args + (side === "ge" ? ", lower.tail = FALSE" : "") + ")");
+          R.push(".x <- q" + fn + "(" + pr + args + (side === "ge" ? ", lower.tail = FALSE" : "") + ")");
+          var stmt = "P(X " + (side === "ge" ? "≥" : "≤") + " x) = " + String(v.qp).trim();
+          R.push(".wb_curve(" + rstr(fn) + ", " + parsR + ", list(" + (side === "ge" ? "c(.x, Inf)" : "c(-Inf, .x)") + "), marks = .x, main = " + rstr(D.name + " (" + parDesc + ")") + ")");
+          R.push(".res <- list(tables = list(.kv(" + rstr(D.name + " distribution, " + parDesc) + ", " + rstr(stmt).replace(/^"/, "`").replace(/"$/, "`") + " = paste(\"x =\", format(signif(.x, 8), digits = 8)))), alt = \"Density curve with the area shaded.\")");
+          // label as a statement with the answer
+          R[R.length - 1] = ".res <- list(tables = list(list(caption = " + rstr(D.name + " distribution, " + parDesc) + ", head = list(\"\", \"\"), kv = TRUE, rows = list(list(" + rstr(stmt) + ", \"\"), list(\"x\", .x)))), alt = \"Density curve with the area shaded.\")";
+          return { pre: L, check: K, res: R, plot: true, sub: parDesc, plotInRes: true };
+        }
+        var op = v.op || "le", a = rnum(v.a, "a value for X"), b = op === "between" ? rnum(v.b, "the upper value") : null;
+        var expr, region, s, A = String(v.a).trim(), B = op === "between" ? String(v.b).trim() : "";
+        if (D.cont) {
+          if (op === "le" || op === "lt") { expr = "p" + fn + "(" + a + args + ")"; region = "c(-Inf, " + a + ")"; }
+          else if (op === "ge" || op === "gt") { expr = "p" + fn + "(" + a + args + ", lower.tail = FALSE)"; region = "c(" + a + ", Inf)"; }
+          else if (op === "between") { expr = "p" + fn + "(" + b + args + ") - p" + fn + "(" + a + args + ")"; region = "c(" + a + ", " + b + ")"; }
+          else throw ue("For a continuous distribution, P(X = x) is 0. Choose another symbol.");
+        } else {
+          K.push("if (" + a + " != round(" + a + ")" + (b ? " || " + b + " != round(" + b + ")" : "") + ") stop(\"Use whole numbers for X.\")");
+          expr = { eq: "d" + fn + "(" + a + args + ")", le: "p" + fn + "(" + a + args + ")", lt: "p" + fn + "(" + a + " - 1" + args + ")",
+            ge: "p" + fn + "(" + a + " - 1" + args + ", lower.tail = FALSE)", gt: "p" + fn + "(" + a + args + ", lower.tail = FALSE)",
+            between: "p" + fn + "(" + b + args + ") - p" + fn + "(" + a + " - 1" + args + ")" }[op];
+          region = { eq: ".xs == " + a, le: ".xs <= " + a, lt: ".xs < " + a, ge: ".xs >= " + a, gt: ".xs > " + a, between: ".xs >= " + a + " & .xs <= " + b }[op];
+        }
+        var sym = { eq: "=", le: "≤", lt: "<", ge: "≥", gt: ">" }[op];
+        s = op === "between" ? "P(" + A + " ≤ X ≤ " + B + ")" : "P(X " + sym + " " + A + ")";
+        L.push(expr);
+        R.push(".pr <- " + expr);
+        if (D.cont) R.push(".wb_curve(" + rstr(fn) + ", " + parsR + ", list(" + region + "), marks = c(" + a + (b ? ", " + b : "") + "), main = " + rstr(D.name + " (" + parDesc + ")") + ")");
+        else {
+          var top = key === "binom" ? pv[0] : "max(qpois(0.9995, " + pv[0] + "), " + a + (b ? ", " + b : "") + ")";
+          R.push(".xs <- 0:" + (key === "binom" ? top : "(" + top + ")"));
+          R.push(".wb_bars(.xs, d" + fn + "(.xs" + args + "), " + region + ", main = " + rstr(D.name + " (" + parDesc + ")") + ")");
+        }
+        R.push(".res <- list(tables = list(list(caption = " + rstr(D.name + " distribution, " + parDesc) + ", head = list(\"\", \"\"), kv = TRUE, rows = list(list(" + rstr(s) + ", .pr)))), alt = " + rstr((D.cont ? "Density curve" : "Probability bars") + " with " + s + " highlighted.") + ")");
+        return { pre: L, check: K, res: R, plot: true, sub: parDesc, plotInRes: true };
+      } });
+  }
+  ["norm", "t", "chisq", "f", "binom", "pois", "unif", "exp"].forEach(distDef);
+
+  def({ id: "discrete", group: "dist", name: "Discrete (your own table)", find: "probability distribution table expected value mean",
+    fields: [col("xs", "Values of X"), col("ps", "Probabilities")],
+    gen: function (v) {
+      needCol(v, "xs", "the values column"); needCol(v, "ps", "the probabilities column");
+      var L = ["x <- " + C(v.xs), "p <- " + C(v.ps), "sum(p)", "mu <- sum(x * p)", "mu", "sqrt(sum((x - mu)^2 * p))  # standard deviation"];
+      var K = [numCheck(v.xs), numCheck(v.ps), "if (length(.num(" + C(v.xs) + ")) != length(.num(" + C(v.ps) + "))) stop(\"The values and probabilities columns need the same number of entries.\")", "if (any(.num(" + C(v.ps) + ") < 0)) stop(\"Probabilities cannot be negative.\")"];
+      var R = [".x <- .num(" + C(v.xs) + "); .pp <- .num(" + C(v.ps) + "); .mu <- sum(.x * .pp)",
+        ".res <- list(tables = list(.kv(\"Distribution\", `Sum of probabilities` = sum(.pp), Mean = .mu, Variance = sum((.x - .mu)^2 * .pp), `Std. dev.` = sqrt(sum((.x - .mu)^2 * .pp)))))",
+        ".wb_bars(.x, .pp, rep(FALSE, length(.x)), main = \"Probability distribution\")", ".res$alt <- \"Probability bars for each value of X.\""];
+      return { pre: ["d <- data"].concat(L), check: K, res: R, plot: true, sub: v.xs + ", " + v.ps, plotInRes: true };
+    } });
+
+  // ============================================================ means
+  function statsRow(lines) { return lines.join(", "); }
+  def({ id: "t1", group: "means", name: "One mean: t", find: "t test interval mu sigma unknown one sample",
+    fields: [SRC, when(isData, [col("c", "Column")]), when(isSum, [num("xbar", "Sample mean"), num("s", "Sample standard deviation"), num("n", "Sample size")])].concat(inference("μ", ""), [when(isData, [FILTER])]),
+    gen: function (v) {
+      var L = v.src === "data" ? pre(v) : [], K = [], R = [], alt = v.alt || "ne", sub;
+      if (v.src === "data") {
+        needCol(v, "c", "a column"); K.push(numCheck(v.c)); sub = v.c;
+        L.push("x <- " + C(v.c)); L.push("x <- x[!is.na(x)]");
+        L.push("n <- length(x); xbar <- mean(x); s <- sd(x)");
+      } else {
+        L.push("xbar <- " + rnum(v.xbar, "the sample mean") + "; s <- " + rnum(v.s, "the sample standard deviation") + "; n <- " + rnum(v.n, "the sample size"));
+        sub = "Summary statistics";
+      }
+      K.push("if (" + (v.src === "data" ? "length(.num(" + C(v.c) + "))" : rnum(v.n, "the sample size")) + " < 2) stop(\"A t procedure needs at least 2 values.\")");
+      L.push("se <- s / sqrt(n); df <- n - 1");
+      var base = ["`n` = n", "`Sample mean` = xbar", "`Std. dev.` = s", "`Std. error` = se", "DF = df"];
+      if (v.perform === "test") {
+        var m0 = rnum(v.h0, "the value of μ in H0");
+        L.push("t <- (xbar - " + m0 + ") / se"); L.push(pval("t", "t", alt, "df") + "  # P-value");
+        if (v.src === "data") L.push("t.test(x, mu = " + m0 + ", alternative = " + rstr(ALT[alt]) + ")  # same test with R's t.test");
+        R.push(".res <- list(" + claimR("μ", v) + ", tables = list(.kv(\"Hypothesis test\", " + testRows(v, base, "t", "t", pval("t", "t", alt, "df")).join(", ") + ")))");
+        R = R.concat(pshadeR(v, "t", "list(df = df)", "t"));
+      } else {
+        var lv = rnum(v.level, "the confidence level");
+        K.push("if (" + lv + " <= 0 || " + lv + " >= 1) stop(\"The confidence level must be between 0 and 1, such as 0.95.\")");
+        L.push("tcrit <- " + crit("t", lv, "df")); L.push("xbar + c(-1, 1) * tcrit * se  # lower and upper limits");
+        if (v.src === "data") L.push("t.test(x, conf.level = " + lv + ")$conf.int  # same interval with R's t.test");
+        R.push(".ci <- xbar + c(-1, 1) * tcrit * se");
+        R.push(".res <- list(tables = list(.kv(" + rstr("Confidence interval") + ", " + base.concat(["Level = " + lv, "`Lower limit` = .ci[1]", "`Upper limit` = .ci[2]"]).join(", ") + ")))");
+      }
+      return { pre: L, check: K, res: R, plot: hasShade(v), sub: sub };
+    } });
+
+  def({ id: "z1", group: "means", name: "One mean: z (σ known)", find: "z test interval sigma known one sample",
+    fields: [SRC, when(isData, [col("c", "Column")]), when(isSum, [num("xbar", "Sample mean"), num("n", "Sample size")]), num("sigma", "Population standard deviation σ")].concat(inference("μ", ""), [when(isData, [FILTER])]),
+    gen: function (v) {
+      var L = v.src === "data" ? pre(v) : [], K = [], R = [], alt = v.alt || "ne", sub;
+      var sg = rnum(v.sigma, "σ");
+      if (v.src === "data") { needCol(v, "c", "a column"); K.push(numCheck(v.c)); sub = v.c; L.push("x <- " + C(v.c)); L.push("x <- x[!is.na(x)]"); L.push("n <- length(x); xbar <- mean(x)"); }
+      else { L.push("xbar <- " + rnum(v.xbar, "the sample mean") + "; n <- " + rnum(v.n, "the sample size")); sub = "Summary statistics"; }
+      L.push("sigma <- " + sg + "; se <- sigma / sqrt(n)");
+      var base = ["`n` = n", "`Sample mean` = xbar", "`Std. error` = se"];
+      if (v.perform === "test") {
+        var m0 = rnum(v.h0, "the value of μ in H0");
+        L.push("z <- (xbar - " + m0 + ") / se"); L.push(pval("norm", "z", alt) + "  # P-value");
+        R.push(".res <- list(" + claimR("μ", v) + ", tables = list(.kv(\"Hypothesis test\", " + testRows(v, base, "z", "z", pval("norm", "z", alt)).join(", ") + ")))");
+        R = R.concat(pshadeR(v, "norm", "list(mean = 0, sd = 1)", "z"));
+      } else {
+        var lv = rnum(v.level, "the confidence level");
+        L.push("zcrit <- " + crit("norm", lv)); L.push("xbar + c(-1, 1) * zcrit * se  # lower and upper limits");
+        R.push(".ci <- xbar + c(-1, 1) * zcrit * se");
+        R.push(".res <- list(tables = list(.kv(\"Confidence interval\", " + base.concat(["Level = " + lv, "`Lower limit` = .ci[1]", "`Upper limit` = .ci[2]"]).join(", ") + ")))");
+      }
+      return { pre: L, check: K, res: R, plot: hasShade(v), sub: sub };
+    } });
+
+  function twoSumFields(withSd) {
+    return [box("Sample 1", [num("m1", "Sample mean")].concat(withSd ? [num("s1", "Sample standard deviation")] : []).concat([num("n1", "Sample size")])),
+      box("Sample 2", [num("m2", "Sample mean")].concat(withSd ? [num("s2", "Sample standard deviation")] : []).concat([num("n2", "Sample size")]))];
+  }
+  def({ id: "t2", group: "means", name: "Two means: independent t", find: "two sample t welch pooled difference independent",
+    fields: [TWO_SRC].concat(TWO_DATA, [when(isSum, twoSumFields(true)), chk("pool", "Pool variances", false)], inference("μ₁ − μ₂", ""), [when(function (v) { return v.src !== "sum"; }, [FILTER])]),
+    gen: function (v) {
+      var L = v.src === "sum" ? [] : pre(v), K = [], R = [], alt = v.alt || "ne", names = ["Sample 1", "Sample 2"];
+      if (v.src !== "sum") {
+        names = twoSamples(v, L, K);
+        L.push("x1 <- x1[!is.na(x1)]; x2 <- x2[!is.na(x2)]");
+        L.push("n1 <- length(x1); m1 <- mean(x1); s1 <- sd(x1)"); L.push("n2 <- length(x2); m2 <- mean(x2); s2 <- sd(x2)");
+      } else L.push("m1 <- " + rnum(v.m1, "sample 1's mean") + "; s1 <- " + rnum(v.s1, "sample 1's standard deviation") + "; n1 <- " + rnum(v.n1, "sample 1's size"),
+        "m2 <- " + rnum(v.m2, "sample 2's mean") + "; s2 <- " + rnum(v.s2, "sample 2's standard deviation") + "; n2 <- " + rnum(v.n2, "sample 2's size"));
+      if (v.pool) { L.push("sp2 <- ((n1 - 1) * s1^2 + (n2 - 1) * s2^2) / (n1 + n2 - 2)  # pooled variance"); L.push("se <- sqrt(sp2 * (1 / n1 + 1 / n2)); df <- n1 + n2 - 2"); }
+      else { L.push("se <- sqrt(s1^2 / n1 + s2^2 / n2)"); L.push("df <- se^4 / ((s1^2 / n1)^2 / (n1 - 1) + (s2^2 / n2)^2 / (n2 - 1))  # Welch degrees of freedom"); }
+      var base = ["`n (sample 1)` = n1", "`Mean (sample 1)` = m1", "`Std. dev. (sample 1)` = s1", "`n (sample 2)` = n2", "`Mean (sample 2)` = m2", "`Std. dev. (sample 2)` = s2", "`Difference in means` = m1 - m2", "`Std. error` = se", "DF = df"];
+      if (v.pool) base.splice(8, 0, "`Pooled std. dev.` = sqrt(sp2)");
+      if (v.perform === "test") {
+        var d0 = rnum(v.h0, "the value in H0");
+        L.push("t <- (m1 - m2 - " + d0 + ") / se"); L.push(pval("t", "t", alt, "df") + "  # P-value");
+        if (v.src !== "sum") L.push("t.test(x1, x2, mu = " + d0 + ", alternative = " + rstr(ALT[alt]) + ", var.equal = " + (v.pool ? "TRUE" : "FALSE") + ")  # same test with R's t.test");
+        R.push(".res <- list(" + claimR("μ₁ − μ₂", v) + ", tables = list(.kv(\"Hypothesis test\", " + testRows(v, base, "t", "t", pval("t", "t", alt, "df")).join(", ") + ")))");
+        R = R.concat(pshadeR(v, "t", "list(df = df)", "t"));
+      } else {
+        var lv = rnum(v.level, "the confidence level");
+        L.push("tcrit <- " + crit("t", lv, "df")); L.push("(m1 - m2) + c(-1, 1) * tcrit * se  # lower and upper limits");
+        R.push(".ci <- (m1 - m2) + c(-1, 1) * tcrit * se");
+        R.push(".res <- list(tables = list(.kv(\"Confidence interval for μ₁ − μ₂\", " + base.concat(["Level = " + lv, "`Lower limit` = .ci[1]", "`Upper limit` = .ci[2]"]).join(", ") + ")))");
+      }
+      return { pre: L, check: K, res: R, plot: hasShade(v), sub: names.join(" and ") };
+    } });
+
+  def({ id: "z2", group: "means", name: "Two means: z (σ known)", find: "two sample z sigma known",
+    fields: [TWO_SRC].concat(TWO_DATA, [when(isSum, twoSumFields(false)), num("sig1", "Population standard deviation σ₁"), num("sig2", "Population standard deviation σ₂")], inference("μ₁ − μ₂", ""), [when(function (v) { return v.src !== "sum"; }, [FILTER])]),
+    gen: function (v) {
+      var L = v.src === "sum" ? [] : pre(v), K = [], R = [], alt = v.alt || "ne", names = ["Sample 1", "Sample 2"];
+      if (v.src !== "sum") { names = twoSamples(v, L, K); L.push("x1 <- x1[!is.na(x1)]; x2 <- x2[!is.na(x2)]"); L.push("n1 <- length(x1); m1 <- mean(x1); n2 <- length(x2); m2 <- mean(x2)"); }
+      else L.push("m1 <- " + rnum(v.m1, "sample 1's mean") + "; n1 <- " + rnum(v.n1, "sample 1's size") + "; m2 <- " + rnum(v.m2, "sample 2's mean") + "; n2 <- " + rnum(v.n2, "sample 2's size"));
+      L.push("se <- sqrt(" + rnum(v.sig1, "σ₁") + "^2 / n1 + " + rnum(v.sig2, "σ₂") + "^2 / n2)");
+      var base = ["`n (sample 1)` = n1", "`Mean (sample 1)` = m1", "`n (sample 2)` = n2", "`Mean (sample 2)` = m2", "`Difference in means` = m1 - m2", "`Std. error` = se"];
+      if (v.perform === "test") {
+        var d0 = rnum(v.h0, "the value in H0");
+        L.push("z <- (m1 - m2 - " + d0 + ") / se"); L.push(pval("norm", "z", alt) + "  # P-value");
+        R.push(".res <- list(" + claimR("μ₁ − μ₂", v) + ", tables = list(.kv(\"Hypothesis test\", " + testRows(v, base, "z", "z", pval("norm", "z", alt)).join(", ") + ")))");
+        R = R.concat(pshadeR(v, "norm", "list(mean = 0, sd = 1)", "z"));
+      } else {
+        var lv = rnum(v.level, "the confidence level");
+        L.push("zcrit <- " + crit("norm", lv)); L.push("(m1 - m2) + c(-1, 1) * zcrit * se  # lower and upper limits");
+        R.push(".ci <- (m1 - m2) + c(-1, 1) * zcrit * se");
+        R.push(".res <- list(tables = list(.kv(\"Confidence interval for μ₁ − μ₂\", " + base.concat(["Level = " + lv, "`Lower limit` = .ci[1]", "`Upper limit` = .ci[2]"]).join(", ") + ")))");
+      }
+      return { pre: L, check: K, res: R, plot: hasShade(v), sub: names.join(" and ") };
+    } });
+
+  def({ id: "paired", group: "means", name: "Paired means: t", find: "paired matched pairs dependent difference before after",
+    fields: [col("c1", "First measurement"), col("c2", "Second measurement"), note("Differences are first minus second.")].concat(inference("μd", ""), [FILTER]),
+    gen: function (v) {
+      needCol(v, "c1", "the first measurement"); needCol(v, "c2", "the second measurement");
+      var L = pre(v), K = [numCheck(v.c1), numCheck(v.c2)], R = [], alt = v.alt || "ne";
+      L.push("diff <- " + C(v.c1) + " - " + C(v.c2)); L.push("diff <- diff[!is.na(diff)]");
+      L.push("n <- length(diff); dbar <- mean(diff); sd_d <- sd(diff); se <- sd_d / sqrt(n); df <- n - 1");
+      var base = ["`n (pairs)` = n", "`Mean of differences` = dbar", "`Std. dev. of differences` = sd_d", "`Std. error` = se", "DF = df"];
+      if (v.perform === "test") {
+        var d0 = rnum(v.h0, "the value in H0");
+        L.push("t <- (dbar - " + d0 + ") / se"); L.push(pval("t", "t", alt, "df") + "  # P-value");
+        L.push("t.test(" + C(v.c1) + ", " + C(v.c2) + ", paired = TRUE, mu = " + d0 + ", alternative = " + rstr(ALT[alt]) + ")  # same test with R's t.test");
+        R.push(".res <- list(" + claimR("μd", v) + ", tables = list(.kv(\"Hypothesis test\", " + testRows(v, base, "t", "t", pval("t", "t", alt, "df")).join(", ") + ")))");
+        R = R.concat(pshadeR(v, "t", "list(df = df)", "t"));
+      } else {
+        var lv = rnum(v.level, "the confidence level");
+        L.push("tcrit <- " + crit("t", lv, "df")); L.push("dbar + c(-1, 1) * tcrit * se  # lower and upper limits");
+        R.push(".ci <- dbar + c(-1, 1) * tcrit * se");
+        R.push(".res <- list(tables = list(.kv(\"Confidence interval for μd\", " + base.concat(["Level = " + lv, "`Lower limit` = .ci[1]", "`Upper limit` = .ci[2]"]).join(", ") + ")))");
+      }
+      return { pre: L, check: K, res: R, plot: hasShade(v), sub: v.c1 + " minus " + v.c2 };
+    } });
+
+  // ============================================================ proportions
+  def({ id: "p1", group: "props", name: "One proportion", find: "proportion z test interval p hat",
+    fields: [SRC, when(isData, [col("c", "Column", { any: true }), val("succ", "Success is", "c")]), when(isSum, [num("x", "Number of successes"), num("n", "Number of observations")]),
+      sel("method", "Method", [["z", "Normal approximation (z)"], ["exact", "Exact binomial"]], "z")].concat(inference("p", ""), [when(isData, [FILTER])]),
+    gen: function (v) {
+      var L = v.src === "data" ? pre(v) : [], K = [], R = [], alt = v.alt || "ne", sub;
+      if (v.src === "data") {
+        needCol(v, "c", "a column"); if (blankv(v.succ)) throw ue("Choose which value counts as a success.");
+        L.push("obs <- " + C(v.c)); L.push("obs <- obs[!is.na(obs) & obs != \"\"]");
+        L.push("x <- sum(obs == " + lit(v.succ) + "); n <- length(obs)"); sub = v.c + " (success: " + v.succ + ")";
+      } else { L.push("x <- " + rnum(v.x, "the number of successes") + "; n <- " + rnum(v.n, "the number of observations")); sub = "Summary statistics"; K.push("if (" + rnum(v.x, "x") + " > " + rnum(v.n, "n") + ") stop(\"The number of successes cannot be more than the number of observations.\")"); }
+      L.push("phat <- x / n");
+      var base = ["`Successes` = x", "`n` = n", "`Sample proportion` = phat"];
+      if (v.method === "exact") {
+        if (v.perform === "test") {
+          var p0e = rnum(v.h0, "the value of p in H0");
+          L.push("binom.test(x, n, p = " + p0e + ", alternative = " + rstr(ALT[alt]) + ")");
+          R.push(".b <- binom.test(x, n, p = " + p0e + ", alternative = " + rstr(ALT[alt]) + ")");
+          R.push(".res <- list(" + claimR("p", v) + ", tables = list(.kv(\"Hypothesis test (exact binomial)\", " + base.concat(["`P-value` = .p(.b$p.value)"]).join(", ") + ")))");
+        } else {
+          var lve = rnum(v.level, "the confidence level");
+          L.push("binom.test(x, n, conf.level = " + lve + ")$conf.int  # Clopper-Pearson interval");
+          R.push(".b <- binom.test(x, n, conf.level = " + lve + ")");
+          R.push(".res <- list(tables = list(.kv(\"Confidence interval (exact binomial)\", " + base.concat(["Level = " + lve, "`Lower limit` = .b$conf.int[1]", "`Upper limit` = .b$conf.int[2]"]).join(", ") + ")))");
+        }
+        return { pre: L, check: K, res: R, sub: sub };
+      }
+      if (v.perform === "test") {
+        var p0 = rnum(v.h0, "the value of p in H0");
+        K.push("if (" + p0 + " <= 0 || " + p0 + " >= 1) stop(\"The value of p in H0 must be between 0 and 1.\")");
+        L.push("se <- sqrt(" + p0 + " * (1 - " + p0 + ") / n)  # uses p from H0");
+        L.push("z <- (phat - " + p0 + ") / se"); L.push(pval("norm", "z", alt) + "  # P-value");
+        L.push("prop.test(x, n, p = " + p0 + ", alternative = " + rstr(ALT[alt]) + ", correct = FALSE)$p.value  # same P-value with R's prop.test");
+        R.push(".res <- list(" + claimR("p", v) + ", tables = list(.kv(\"Hypothesis test\", " + testRows(v, base.concat(["`Std. error` = se"]), "z", "z", pval("norm", "z", alt)).join(", ") + ")))");
+        R = R.concat(pshadeR(v, "norm", "list(mean = 0, sd = 1)", "z"));
+      } else {
+        var lv = rnum(v.level, "the confidence level");
+        L.push("se <- sqrt(phat * (1 - phat) / n)"); L.push("zcrit <- " + crit("norm", lv)); L.push("phat + c(-1, 1) * zcrit * se  # lower and upper limits");
+        R.push(".ci <- phat + c(-1, 1) * zcrit * se");
+        R.push(".res <- list(tables = list(.kv(\"Confidence interval\", " + base.concat(["`Std. error` = se", "Level = " + lv, "`Lower limit` = .ci[1]", "`Upper limit` = .ci[2]"]).join(", ") + ")))");
+      }
+      return { pre: L, check: K, res: R, plot: hasShade(v), sub: sub };
+    } });
+
+  def({ id: "p2", group: "props", name: "Two proportions", find: "two proportions difference pooled z",
+    fields: [seg("src", "Data", [["data", "Two columns"], ["sum", "Summary statistics"]], "data"),
+      when(isData, [col("c1", "Sample 1", { any: true }), val("s1v", "Success in sample 1 is", "c1"), col("c2", "Sample 2", { any: true }), val("s2v", "Success in sample 2 is", "c2")]),
+      when(isSum, [box("Sample 1", [num("x1", "Number of successes"), num("n1", "Number of observations")]), box("Sample 2", [num("x2", "Number of successes"), num("n2", "Number of observations")])])].concat(inference("p₁ − p₂", ""), [when(isData, [FILTER])]),
+    gen: function (v) {
+      var L = v.src === "data" ? pre(v) : [], K = [], R = [], alt = v.alt || "ne", sub;
+      if (v.src === "data") {
+        needCol(v, "c1", "sample 1"); needCol(v, "c2", "sample 2"); if (blankv(v.s1v) || blankv(v.s2v)) throw ue("Choose which value counts as a success in each sample.");
+        L.push("o1 <- " + C(v.c1) + "; o1 <- o1[!is.na(o1) & o1 != \"\"]"); L.push("o2 <- " + C(v.c2) + "; o2 <- o2[!is.na(o2) & o2 != \"\"]");
+        L.push("x1 <- sum(o1 == " + lit(v.s1v) + "); n1 <- length(o1); x2 <- sum(o2 == " + lit(v.s2v) + "); n2 <- length(o2)"); sub = v.c1 + " and " + v.c2;
+      } else { L.push("x1 <- " + rnum(v.x1, "sample 1's successes") + "; n1 <- " + rnum(v.n1, "sample 1's observations")); L.push("x2 <- " + rnum(v.x2, "sample 2's successes") + "; n2 <- " + rnum(v.n2, "sample 2's observations")); sub = "Summary statistics"; }
+      L.push("p1 <- x1 / n1; p2 <- x2 / n2");
+      var base = ["`Successes (sample 1)` = x1", "`n (sample 1)` = n1", "`Proportion (sample 1)` = p1", "`Successes (sample 2)` = x2", "`n (sample 2)` = n2", "`Proportion (sample 2)` = p2", "`Difference in proportions` = p1 - p2"];
+      if (v.perform === "test") {
+        var d0 = rnum(v.h0, "the value in H0");
+        L.push("if (" + d0 + " == 0) {");
+        L.push("  pbar <- (x1 + x2) / (n1 + n2)  # pooled proportion");
+        L.push("  se <- sqrt(pbar * (1 - pbar) * (1 / n1 + 1 / n2))");
+        L.push("} else se <- sqrt(p1 * (1 - p1) / n1 + p2 * (1 - p2) / n2)");
+        L.push("z <- (p1 - p2 - " + d0 + ") / se"); L.push(pval("norm", "z", alt) + "  # P-value");
+        L.push("prop.test(c(x1, x2), c(n1, n2), alternative = " + rstr(ALT[alt]) + ", correct = FALSE)$p.value  # same P-value when H0 is p1 - p2 = 0");
+        R.push(".res <- list(" + claimR("p₁ − p₂", v) + ", tables = list(.kv(\"Hypothesis test\", " + testRows(v, base.concat(["`Std. error` = se"]), "z", "z", pval("norm", "z", alt)).join(", ") + ")))");
+        R = R.concat(pshadeR(v, "norm", "list(mean = 0, sd = 1)", "z"));
+      } else {
+        var lv = rnum(v.level, "the confidence level");
+        L.push("se <- sqrt(p1 * (1 - p1) / n1 + p2 * (1 - p2) / n2)"); L.push("zcrit <- " + crit("norm", lv)); L.push("(p1 - p2) + c(-1, 1) * zcrit * se  # lower and upper limits");
+        R.push(".ci <- (p1 - p2) + c(-1, 1) * zcrit * se");
+        R.push(".res <- list(tables = list(.kv(\"Confidence interval for p₁ − p₂\", " + base.concat(["`Std. error` = se", "Level = " + lv, "`Lower limit` = .ci[1]", "`Upper limit` = .ci[2]"]).join(", ") + ")))");
+      }
+      return { pre: L, check: K, res: R, plot: hasShade(v), sub: sub };
+    } });
+
+  // ============================================================ variances
+  def({ id: "v1", group: "vars", name: "One variance: chi-square", find: "variance standard deviation chi-square sigma squared",
+    fields: [SRC, when(isData, [col("c", "Column")]), when(isSum, [seg("have", "I have the sample", [["var", "Variance"], ["sd", "Standard deviation"]], "var"), num("s", "Value"), num("n", "Sample size")])].concat(inference("σ²", ""), [when(isData, [FILTER])]),
+    gen: function (v) {
+      var L = v.src === "data" ? pre(v) : [], K = [], R = [], alt = v.alt || "ne", sub;
+      if (v.src === "data") { needCol(v, "c", "a column"); K.push(numCheck(v.c)); sub = v.c; L.push("x <- " + C(v.c)); L.push("x <- x[!is.na(x)]"); L.push("n <- length(x); s2 <- var(x)"); }
+      else { var sv = rnum(v.s, "the sample " + (v.have === "sd" ? "standard deviation" : "variance")); L.push("s2 <- " + (v.have === "sd" ? sv + "^2" : sv) + "; n <- " + rnum(v.n, "the sample size")); sub = "Summary statistics"; }
+      L.push("df <- n - 1");
+      var base = ["`n` = n", "`Sample variance` = s2", "DF = df"];
+      if (v.perform === "test") {
+        var s0 = rnum(v.h0, "the value of σ² in H0");
+        L.push("chi2 <- df * s2 / " + s0); L.push(pval("chisq", "chi2", alt, "df") + "  # P-value");
+        R.push(".res <- list(" + claimR("σ²", v) + ", tables = list(.kv(\"Hypothesis test\", " + testRows(v, base, "Chi-square", "chi2", pval("chisq", "chi2", alt, "df")).join(", ") + ")))");
+        R = R.concat(pshadeR(v, "chisq", "list(df = df)", "chi2"));
+      } else {
+        var lv = rnum(v.level, "the confidence level");
+        L.push("a <- 1 - " + lv); L.push("c(df * s2 / qchisq(1 - a / 2, df), df * s2 / qchisq(a / 2, df))  # limits for σ²");
+        R.push(".ci <- c(df * s2 / qchisq(1 - a / 2, df), df * s2 / qchisq(a / 2, df))");
+        R.push(".res <- list(tables = list(.kv(\"Confidence interval for σ²\", " + base.concat(["Level = " + lv, "`Lower limit` = .ci[1]", "`Upper limit` = .ci[2]"]).join(", ") + ")))");
+      }
+      return { pre: L, check: K, res: R, plot: hasShade(v), sub: sub };
+    } });
+
+  def({ id: "v2", group: "vars", name: "Two variances: F", find: "two variances F test ratio standard deviations",
+    fields: [TWO_SRC].concat(TWO_DATA, [when(isSum, [seg("have", "I have the sample", [["var", "Variances"], ["sd", "Standard deviations"]], "var"),
+      box("Sample 1", [num("s1", "Value"), num("n1", "Sample size")]), box("Sample 2", [num("s2", "Value"), num("n2", "Sample size")])])], inference("σ₁² / σ₂²", ""), [when(function (v) { return v.src !== "sum"; }, [FILTER])]),
+    gen: function (v) {
+      var L = v.src === "sum" ? [] : pre(v), K = [], R = [], alt = v.alt || "ne", names = ["Sample 1", "Sample 2"];
+      if (v.src !== "sum") { names = twoSamples(v, L, K); L.push("x1 <- x1[!is.na(x1)]; x2 <- x2[!is.na(x2)]"); L.push("n1 <- length(x1); v1 <- var(x1); n2 <- length(x2); v2 <- var(x2)"); }
+      else { var sq = v.have === "sd" ? "^2" : ""; L.push("v1 <- " + rnum(v.s1, "sample 1's value") + sq + "; n1 <- " + rnum(v.n1, "sample 1's size")); L.push("v2 <- " + rnum(v.s2, "sample 2's value") + sq + "; n2 <- " + rnum(v.n2, "sample 2's size")); }
+      L.push("df1 <- n1 - 1; df2 <- n2 - 1");
+      var base = ["`n (sample 1)` = n1", "`Variance (sample 1)` = v1", "`n (sample 2)` = n2", "`Variance (sample 2)` = v2", "`Variance ratio` = v1 / v2", "`Numerator DF` = df1", "`Denominator DF` = df2"];
+      if (v.perform === "test") {
+        var r0 = rnum(v.h0, "the ratio in H0");
+        L.push("F <- (v1 / v2) / " + r0); L.push(pval("f", "F", alt, "df1", "df2") + "  # P-value");
+        if (v.src !== "sum") L.push("var.test(x1, x2, ratio = " + r0 + ", alternative = " + rstr(ALT[alt]) + ")  # same test with R's var.test");
+        R.push(".res <- list(" + claimR("σ₁² / σ₂²", v) + ", tables = list(.kv(\"Hypothesis test\", " + testRows(v, base, "F", "F", pval("f", "F", alt, "df1", "df2")).join(", ") + ")))");
+        R = R.concat(pshadeR(v, "f", "list(df1 = df1, df2 = df2)", "F"));
+      } else {
+        var lv = rnum(v.level, "the confidence level");
+        L.push("a <- 1 - " + lv); L.push("(v1 / v2) / c(qf(1 - a / 2, df1, df2), qf(a / 2, df1, df2))  # limits for σ₁² / σ₂²");
+        R.push(".ci <- (v1 / v2) / c(qf(1 - a / 2, df1, df2), qf(a / 2, df1, df2))");
+        R.push(".res <- list(tables = list(.kv(\"Confidence interval for σ₁² / σ₂²\", " + base.concat(["Level = " + lv, "`Lower limit` = .ci[1]", "`Upper limit` = .ci[2]"]).join(", ") + ")))");
+      }
+      return { pre: L, check: K, res: R, plot: hasShade(v), sub: names.join(" and ") };
+    } });
+
+  // ============================================================ nonparametric
+  function npAlt() { return [hyp("median", "")]; }
+  def({ id: "sign", group: "nonpar", name: "Sign test", find: "sign test median",
+    fields: [col("c", "Column"), hyp("median", ""), FILTER],
+    gen: function (v) {
+      needCol(v, "c", "a column");
+      var alt = v.alt || "ne", m0 = rnum(v.h0, "the median in H0"), L = pre(v);
+      L.push("x <- " + C(v.c)); L.push("x <- x[!is.na(x)]");
+      L.push("above <- sum(x > " + m0 + "); below <- sum(x < " + m0 + "); ties <- sum(x == " + m0 + ")  # ties are left out");
+      L.push("binom.test(above, above + below, p = 0.5, alternative = " + rstr(ALT[alt]) + ")");
+      var R = [".b <- binom.test(above, above + below, p = 0.5, alternative = " + rstr(ALT[alt]) + ")",
+        ".res <- list(" + claimR("median", v) + ", tables = list(.kv(\"Sign test\", `n` = length(x), `Above` = above, `Below` = below, `Equal (left out)` = ties, `P-value` = .p(.b$p.value))))"];
+      return { pre: L, check: [numCheck(v.c)], res: R, sub: v.c };
+    } });
+  def({ id: "wsr", group: "nonpar", name: "Wilcoxon signed-rank", find: "wilcoxon signed rank median one sample paired",
+    fields: [col("c", "Column", { hint: "For paired data, use a column of differences" }), hyp("median", ""), FILTER],
+    gen: function (v) {
+      needCol(v, "c", "a column");
+      var alt = v.alt || "ne", m0 = rnum(v.h0, "the median in H0"), L = pre(v);
+      L.push("x <- " + C(v.c)); L.push("x <- x[!is.na(x)]");
+      L.push("wilcox.test(x, mu = " + m0 + ", alternative = " + rstr(ALT[alt]) + ")");
+      var R = [".w <- suppressWarnings(wilcox.test(x, mu = " + m0 + ", alternative = " + rstr(ALT[alt]) + "))",
+        ".res <- list(" + claimR("median", v) + ", tables = list(.kv(\"Wilcoxon signed-rank test\", `n` = length(x), `n not equal to H0 value` = sum(x != " + m0 + "), V = unname(.w$statistic), `P-value` = .p(.w$p.value), Method = .w$method)))"];
+      return { pre: L, check: [numCheck(v.c)], res: R, sub: v.c };
+    } });
+  def({ id: "ranksum", group: "nonpar", name: "Mann-Whitney (rank sum)", find: "mann whitney wilcoxon rank sum two medians",
+    fields: [seg("src", "Data", [["data", "Two columns"], ["grp", "Values and groups"]], "data")].concat(TWO_DATA, [hyp("median₁ − median₂", ""), FILTER]),
+    gen: function (v) {
+      var L = pre(v), K = [], alt = v.alt || "ne", names = twoSamples(v, L, K), d0 = rnum(v.h0, "the value in H0");
+      L.push("x1 <- x1[!is.na(x1)]; x2 <- x2[!is.na(x2)]");
+      L.push("wilcox.test(x1, x2, mu = " + d0 + ", alternative = " + rstr(ALT[alt]) + ")");
+      var R = [".w <- suppressWarnings(wilcox.test(x1, x2, mu = " + d0 + ", alternative = " + rstr(ALT[alt]) + "))",
+        ".res <- list(" + claimR("median₁ − median₂", v) + ", tables = list(.kv(\"Mann-Whitney test\", `n (sample 1)` = length(x1), `Median (sample 1)` = median(x1), `n (sample 2)` = length(x2), `Median (sample 2)` = median(x2), W = unname(.w$statistic), `P-value` = .p(.w$p.value), Method = .w$method)))"];
+      return { pre: L, check: K, res: R, sub: names.join(" and ") };
+    } });
+  def({ id: "kw", group: "nonpar", name: "Kruskal-Wallis", find: "kruskal wallis several medians",
+    fields: [MANY_SRC].concat(MANY_DATA, [FILTER]),
+    gen: function (v) {
+      var L = pre(v), K = [], sub = manySamples(v, L, K);
+      L.push("kruskal.test(values ~ group)");
+      var R = [".k <- kruskal.test(values ~ group)", ".g <- tapply(values, group, function(z) c(length(z), median(z)))",
+        ".res <- list(tables = list(.tab(data.frame(Group = names(.g), n = sapply(.g, `[`, 1), Median = sapply(.g, `[`, 2), check.names = FALSE), \"Groups\"), .kv(\"Kruskal-Wallis test\", DF = unname(.k$parameter), `Chi-square` = unname(.k$statistic), `P-value` = .p(.k$p.value))))"];
+      return { pre: L, check: K, res: R, sub: sub };
+    } });
+
+  // ============================================================ regression and correlation
+  def({ id: "reg", group: "regr", name: "Simple linear regression", find: "regression line least squares slope intercept predict residuals",
+    fields: [col("x", "X variable (explanatory)"), col("y", "Y variable (response)"), hyp("β₁", "0", { fixed: true, legend: "Hypotheses for the slope" }),
+      text("xnew", "Predict Y at X =", "", { hint: "Optional, one or more values separated by commas" }), when(function (v) { return !blankv(v.xnew); }, [num("level", "Level for prediction intervals", "0.95")]),
+      chks("Also show", [["r_anova", "ANOVA table", 0], ["r_plot", "Fitted line plot", 0], ["r_resid", "Residual plot", 0]]),
+      chks("Add to the sheet", [["r_saveres", "Residuals", 0], ["r_savefit", "Fitted values", 0]]), FILTER],
+    gen: function (v) {
+      needCol(v, "x", "the X variable"); needCol(v, "y", "the Y variable");
+      var L = pre(v), K = [numCheck(v.x), numCheck(v.y)], R = [], alt = v.alt || "ne";
+      var f = rname(v.y) + " ~ " + rname(v.x);
+      L.push("fit <- lm(" + f + ", data = d)"); L.push("summary(fit)");
+      if (v.r_anova) L.push("anova(fit)");
+      L.push("cor(" + C(v.x) + ", " + C(v.y) + ", use = \"complete.obs\")  # r");
+      var xs = [];
+      if (!blankv(v.xnew)) {
+        xs = String(v.xnew).split(",").map(function (t) { return rnum(t, "the X value to predict at"); });
+        var lv = rnum(v.level, "the level");
+        L.push("new <- data.frame(" + rname(v.x) + " = c(" + xs.join(", ") + "))");
+        L.push("predict(fit, new, interval = \"confidence\", level = " + lv + ")  # interval for the mean response");
+        L.push("predict(fit, new, interval = \"prediction\", level = " + lv + ")  # interval for one new Y");
+      }
+      R.push(".s <- summary(fit); .cf <- .s$coefficients; .df <- fit$df.residual");
+      R.push(".pv <- " + (alt === "ne" ? "2 * pt(-abs(.cf[, 3]), .df)" : alt === "lt" ? "pt(.cf[, 3], .df)" : "pt(.cf[, 3], .df, lower.tail = FALSE)"));
+      R.push(".ct <- .tab(data.frame(Term = c(\"Intercept\", \"Slope\"), Estimate = .cf[, 1], `Std. error` = .cf[, 2], t = .cf[, 3], `P-value` = I(lapply(.pv, .p)), check.names = FALSE), \"Coefficients\", note = " + rstr("P-values for " + { ne: "HA: β ≠ 0", lt: "HA: β < 0", gt: "HA: β > 0" }[alt]) + ")");
+      R.push(".tabs <- list(.kv(\"Least-squares line\", Equation = paste0(\"ŷ = \", format(signif(.cf[1, 1], 8), digits = 8), if (.cf[2, 1] < 0) \" − \" else \" + \", format(signif(abs(.cf[2, 1]), 8), digits = 8), \" " + v.x.replace(/"/g, "") + "\"), n = length(fit$residuals), r = sign(.cf[2, 1]) * sqrt(.s$r.squared), `R-squared` = .s$r.squared, `Adjusted R-squared` = .s$adj.r.squared, `Std. error of the estimate (s)` = .s$sigma, DF = .df), .ct)");
+      if (v.r_anova) R.push(".a <- anova(fit); .tabs[[length(.tabs) + 1]] <- .tab(data.frame(Source = c(\"Model\", \"Error\", \"Total\"), DF = c(.a$Df, sum(.a$Df)), `Sum of squares` = c(.a$`Sum Sq`, sum(.a$`Sum Sq`)), `Mean square` = c(.a$`Mean Sq`, NA), F = c(.a$`F value`[1], NA, NA), `P-value` = I(list(.p(.a$`Pr(>F)`[1]), NA, NA)), check.names = FALSE), \"ANOVA\")");
+      if (xs.length) {
+        R.push(".pc <- predict(fit, new, interval = \"confidence\", level = " + rnum(v.level, "the level") + ", se.fit = TRUE); .pp <- predict(fit, new, interval = \"prediction\", level = " + rnum(v.level, "the level") + ")");
+        R.push(".tabs[[length(.tabs) + 1]] <- .tab(data.frame(X = new[[1]], `Predicted Y` = .pc$fit[, 1], `Std. error (mean)` = .pc$se.fit, `CI lower` = .pc$fit[, 2], `CI upper` = .pc$fit[, 3], `PI lower` = .pp[, 2], `PI upper` = .pp[, 3], check.names = FALSE), \"Predictions\", note = \"CI: interval for the mean response. PI: interval for one new Y.\")");
+      }
+      R.push(".res <- list(claim = list(h0 = \"H0: β₁ = 0\", ha = " + rstr("HA: β₁ " + SYM[alt] + " 0") + "), tables = .tabs)");
+      var plot = !!(v.r_plot || v.r_resid);
+      if (plot) R.push(".res$alt <- " + rstr((v.r_plot ? "Scatterplot of " + v.y + " against " + v.x + " with the least-squares line." : "") + (v.r_resid ? " Residuals plotted against fitted values." : "")));
+      var adds = [];
+      if (v.r_saveres) adds.push("list(name = \"Residuals\", values = as.list(unname(.fill(resid(fit)))))");
+      if (v.r_savefit) adds.push("list(name = \"Fitted\", values = as.list(unname(.fill(fitted(fit)))))");
+      if (adds.length) { R.push(".fill <- function(z) { out <- rep(NA, nrow(data)); out[as.integer(names(z))] <- z; out }"); R.push(".res$add <- list(" + adds.join(", ") + ")"); }
+      if (v.r_plot) { L.push(".wb_par()"); L.push("plot(" + C(v.x) + ", " + C(v.y) + ", pch = 19, col = \"#1f5e4a\", xlab = " + rstr(v.x) + ", ylab = " + rstr(v.y) + ", main = \"Fitted line\")"); L.push("abline(fit, lwd = 2, col = \"#b5532a\")"); }
+      if (v.r_resid) { L.push(".wb_par()"); L.push("plot(fitted(fit), resid(fit), pch = 19, col = \"#1f5e4a\", xlab = \"Fitted values\", ylab = \"Residuals\", main = \"Residuals\")"); L.push("abline(h = 0, lty = 2)"); }
+      return { pre: L, check: K, res: R, plot: plot, plotInRes: true, sub: v.y + " on " + v.x, keepRows: true };
+    } });
+
+  def({ id: "mreg", group: "regr", name: "Multiple regression", find: "multiple regression several predictors",
+    fields: [col("y", "Y variable (response)"), cols("xs", "X variables", { min: 1 }), chk("r_anova", "ANOVA table", true), FILTER],
+    gen: function (v) {
+      needCol(v, "y", "the Y variable"); if (!v.xs || !v.xs.length) throw ue("Choose at least one X variable.");
+      var L = pre(v), K = [numCheck(v.y)].concat(v.xs.map(function (c) { return numCheck(c); }));
+      var f = rname(v.y) + " ~ " + v.xs.map(rname).join(" + ");
+      L.push("fit <- lm(" + f + ", data = d)"); L.push("summary(fit)"); if (v.r_anova) L.push("anova(fit)");
+      var R = [".s <- summary(fit); .cf <- .s$coefficients",
+        ".tabs <- list(.kv(\"Model\", n = length(fit$residuals), `R-squared` = .s$r.squared, `Adjusted R-squared` = .s$adj.r.squared, `Std. error of the estimate (s)` = .s$sigma, `F` = unname(.s$fstatistic[1]), `P-value (F)` = .p(pf(.s$fstatistic[1], .s$fstatistic[2], .s$fstatistic[3], lower.tail = FALSE))),",
+        "  .tab(data.frame(Term = c(\"Intercept\", rownames(.cf)[-1]), Estimate = .cf[, 1], `Std. error` = .cf[, 2], t = .cf[, 3], `P-value` = I(lapply(.cf[, 4], .p)), check.names = FALSE), \"Coefficients\", note = \"P-values for HA: β ≠ 0\"))"];
+      if (v.r_anova) R.push(".a <- anova(fit); .tabs[[3]] <- .tab(data.frame(Source = c(\"Model\", \"Error\", \"Total\"), DF = c(sum(head(.a$Df, -1)), tail(.a$Df, 1), sum(.a$Df)), `Sum of squares` = c(sum(head(.a$`Sum Sq`, -1)), tail(.a$`Sum Sq`, 1), sum(.a$`Sum Sq`)), check.names = FALSE), \"ANOVA\")");
+      R.push(".res <- list(tables = .tabs)");
+      return { pre: L, check: K, res: R, sub: v.y + " on " + v.xs.join(", ") };
+    } });
+
+  def({ id: "corrtest", group: "regr", name: "Correlation test", find: "correlation test r rho significance",
+    fields: [col("x", "X variable"), col("y", "Y variable"), hyp("ρ", "0", { fixed: true }), FILTER],
+    gen: function (v) {
+      needCol(v, "x", "the X variable"); needCol(v, "y", "the Y variable");
+      var L = pre(v), alt = v.alt || "ne";
+      L.push("cor.test(" + C(v.x) + ", " + C(v.y) + ", alternative = " + rstr(ALT[alt]) + ")");
+      var R = [".c <- cor.test(" + C(v.x) + ", " + C(v.y) + ", alternative = " + rstr(ALT[alt]) + ")",
+        ".res <- list(claim = list(h0 = \"H0: ρ = 0\", ha = " + rstr("HA: ρ " + SYM[alt] + " 0") + "), tables = list(.kv(\"Correlation test\", n = unname(.c$parameter) + 2, r = unname(.c$estimate), DF = unname(.c$parameter), t = unname(.c$statistic), `P-value` = .p(.c$p.value))))"];
+      return { pre: L, check: [numCheck(v.x), numCheck(v.y)], res: R, sub: v.x + " and " + v.y };
+    } });
+
+  // ============================================================ ANOVA
+  def({ id: "anova1", group: "anova", name: "One-way ANOVA", find: "anova analysis of variance several means f",
+    fields: [MANY_SRC].concat(MANY_DATA, [chk("tukey", "Tukey pairwise comparisons", false), FILTER]),
+    gen: function (v) {
+      var L = pre(v), K = [], sub = manySamples(v, L, K);
+      L.push("fit <- aov(values ~ group)"); L.push("summary(fit)"); if (v.tukey) L.push("TukeyHSD(fit)");
+      var R = [".a <- summary(fit)[[1]]", ".g <- tapply(values, group, function(z) c(length(z), mean(z), sd(z)))",
+        ".tabs <- list(.tab(data.frame(Group = names(.g), n = sapply(.g, `[`, 1), Mean = sapply(.g, `[`, 2), `Std. dev.` = sapply(.g, `[`, 3), check.names = FALSE), \"Groups\"),",
+        "  .tab(data.frame(Source = c(\"Between groups\", \"Within groups (error)\", \"Total\"), DF = c(.a$Df, sum(.a$Df)), `Sum of squares` = c(.a$`Sum Sq`, sum(.a$`Sum Sq`)), `Mean square` = c(.a$`Mean Sq`, NA), F = c(.a$`F value`[1], NA, NA), `P-value` = I(list(.p(.a$`Pr(>F)`[1]), NA, NA)), check.names = FALSE), \"ANOVA table\"))"];
+      if (v.tukey) R.push(".tk <- TukeyHSD(fit)$group; .tabs[[3]] <- .tab(data.frame(Comparison = rownames(.tk), Difference = .tk[, 1], Lower = .tk[, 2], Upper = .tk[, 3], `Adjusted P-value` = I(lapply(.tk[, 4], .p)), check.names = FALSE), \"Tukey comparisons (95%)\")");
+      R.push(".res <- list(tables = .tabs)");
+      return { pre: L, check: K, res: R, sub: sub };
+    } });
+  def({ id: "anova2", group: "anova", name: "Two-way ANOVA", find: "two factor anova interaction",
+    fields: [col("y", "Response"), col("fa", "Factor A", { any: true }), col("fb", "Factor B", { any: true }), chk("inter", "Include the interaction", true), FILTER],
+    gen: function (v) {
+      needCol(v, "y", "the response"); needCol(v, "fa", "factor A"); needCol(v, "fb", "factor B");
+      var L = pre(v), f = rname(v.y) + " ~ factor(" + rname(v.fa) + ")" + (v.inter ? " * " : " + ") + "factor(" + rname(v.fb) + ")";
+      L.push("fit <- aov(" + f + ", data = d)"); L.push("summary(fit)");
+      var R = [".a <- summary(fit)[[1]]; .src <- gsub(\"factor\\\\(([^)]*)\\\\)\", \"\\\\1\", trimws(rownames(.a)))",
+        ".res <- list(tables = list(.tab(data.frame(Source = c(.src[-length(.src)], \"Error\", \"Total\"), DF = c(.a$Df, sum(.a$Df)), `Sum of squares` = c(.a$`Sum Sq`, sum(.a$`Sum Sq`)), `Mean square` = c(.a$`Mean Sq`, NA), F = c(.a$`F value`, NA), `P-value` = I(c(lapply(head(.a$`Pr(>F)`, -1), .p), list(NA, NA))), check.names = FALSE), \"ANOVA table\")))"];
+      return { pre: L, check: [numCheck(v.y)], res: R, sub: v.y + " by " + v.fa + " and " + v.fb };
+    } });
+
+  // ============================================================ chi-square
+  def({ id: "gof", group: "chisq", name: "Goodness of fit", find: "chi-square goodness of fit expected observed",
+    fields: [col("obs", "Observed counts"), col("lab", "Category labels", { optional: true, any: true }),
+      seg("expk", "Expected", [["equal", "All categories equally likely"], ["col", "Proportions or counts in a column"]], "equal"), when(function (v) { return v.expk === "col"; }, [col("exp", "Expected column")])],
+    gen: function (v) {
+      needCol(v, "obs", "the observed counts");
+      var L = ["d <- data", "obs <- " + C(v.obs), "obs <- obs[!is.na(obs)]"], K = [numCheck(v.obs)];
+      if (v.expk === "col") { needCol(v, "exp", "the expected column"); K.push(numCheck(v.exp)); L.push("e <- " + C(v.exp) + "; e <- e[!is.na(e)]"); L.push("p <- e / sum(e)  # expected proportions"); }
+      else L.push("p <- rep(1 / length(obs), length(obs))");
+      L.push("expected <- sum(obs) * p"); L.push("chi2 <- sum((obs - expected)^2 / expected)"); L.push("df <- length(obs) - 1");
+      L.push("pchisq(chi2, df, lower.tail = FALSE)  # P-value"); L.push("chisq.test(obs, p = p)  # same test with R's chisq.test");
+      var labs = v.lab ? "as.character(" + C(v.lab) + ")[seq_along(obs)]" : "paste(\"Category\", seq_along(obs))";
+      var R = ["if (length(p) != length(obs)) stop(\"The observed and expected columns need the same number of entries.\")",
+        ".res <- list(tables = list(.tab(data.frame(Category = " + labs + ", Observed = obs, Expected = expected, `Contribution` = (obs - expected)^2 / expected, check.names = FALSE), \"Counts\"), .kv(\"Chi-square goodness of fit\", n = sum(obs), DF = df, `Chi-square` = chi2, `P-value` = .p(pchisq(chi2, df, lower.tail = FALSE)))))"];
+      return { pre: L, check: K, res: R, sub: v.obs };
+    } });
+  def({ id: "indep", group: "chisq", name: "Independence (two-way table)", find: "chi-square independence homogeneity contingency", alias: "twoway", preset: { test: true } });
+
+  // ============================================================ sample size
+  def({ id: "ssp", group: "ss", name: "Sample size for a proportion", find: "sample size proportion margin of error",
+    fields: [num("level", "Confidence level", "0.95"), num("me", "Margin of error"), num("phat", "Estimate of p", "0.5", { hint: "Use 0.5 when there is no estimate" })],
+    gen: function (v) {
+      var lv = rnum(v.level, "the confidence level"), E = rnum(v.me, "the margin of error"), p = rnum(v.phat, "the estimate of p");
+      var L = ["z <- qnorm(1 - (1 - " + lv + ") / 2)", "n <- z^2 * " + p + " * (1 - " + p + ") / " + E + "^2", "ceiling(n)  # always round up"];
+      var R = [".res <- list(tables = list(.kv(\"Sample size\", Level = " + lv + ", `Margin of error` = " + E + ", `Estimate of p` = " + p + ", `Required sample size` = ceiling(n))))"];
+      return { pre: L, check: [], res: R, sub: "Margin of error " + String(v.me).trim() };
+    } });
+  def({ id: "ssm", group: "ss", name: "Sample size for a mean", find: "sample size mean sigma margin of error",
+    fields: [num("level", "Confidence level", "0.95"), num("me", "Margin of error"), num("sigma", "Population standard deviation σ")],
+    gen: function (v) {
+      var lv = rnum(v.level, "the confidence level"), E = rnum(v.me, "the margin of error"), s = rnum(v.sigma, "σ");
+      var L = ["z <- qnorm(1 - (1 - " + lv + ") / 2)", "n <- (z * " + s + " / " + E + ")^2", "ceiling(n)  # always round up"];
+      var R = [".res <- list(tables = list(.kv(\"Sample size\", Level = " + lv + ", `Margin of error` = " + E + ", σ = " + s + ", `Required sample size` = ceiling(n))))"];
+      return { pre: L, check: [], res: R, sub: "Margin of error " + String(v.me).trim() };
+    } });
+
+  // ============================================================ data tools
+  function addCol(name, expr) { return "list(name = " + rstr(name) + ", values = as.list(unname(" + expr + ")))"; }
+  def({ id: "compute", group: "data", name: "Calculate with a formula", find: "compute expression formula transform calculate column calculator arithmetic",
+    fields: [text("expr", "Formula", "", { hint: "Arithmetic such as (220.1 + 98.7)/2, or R code with column names such as Weight * 0.4536. A list of values becomes a new column." }), text("name", "Name for a new column", "", { hint: "Optional" })],
+    gen: function (v) {
+      if (blankv(v.expr)) throw ue("Enter a formula.");
+      var nm = blankv(v.name) ? "Formula" : String(v.name).trim();
+      var L = ["new <- with(data, " + String(v.expr).trim() + ")", "new"];
+      var R = ["if (!is.atomic(new) || !length(new)) stop(\"The formula did not give numbers or text.\")",
+        ".res <- if (length(new) == 1) list(tables = list(.kv(\"Result\", Value = new))) else list(add = list(" + addCol(nm, "new") + "))"];
+      return { pre: L, check: [], res: R, sub: String(v.expr).trim() };
+    } });
+  def({ id: "sort", group: "data", name: "Sort", find: "sort order arrange ascending descending",
+    fields: [col("c", "Sort by", { any: true }), seg("dir", "Order", [["asc", "Smallest first"], ["desc", "Largest first"]], "asc"), seg("scope", "Rows", [["all", "Move whole rows"], ["one", "Sort only this column"]], "all")],
+    gen: function (v) {
+      needCol(v, "c", "a column");
+      var dec = v.dir === "desc" ? "TRUE" : "FALSE", L, R;
+      if (v.scope === "one") { L = ["sort(" + C(v.c).replace("d$", "data$") + ", decreasing = " + dec + ")"]; R = [".res <- list(replace = list(" + addCol(v.c, "sort(data[[" + q(v.c) + "]], decreasing = " + dec + ")") + "))"]; }
+      else { L = ["data[order(data$" + rname(v.c) + ", decreasing = " + dec + "), ]"]; R = [".o <- order(data[[" + q(v.c) + "]], decreasing = " + dec + ")", ".res <- list(replace = lapply(names(data), function(k) list(name = k, values = as.list(unname(data[[k]][.o])))))"]; }
+      return { pre: L, check: [], res: R, sub: v.c };
+    } });
+  def({ id: "recode", group: "data", name: "Recode values", find: "recode rename categories values change",
+    fields: [col("c", "Column", { any: true }), text("map", "Changes", "", { area: true, hint: "One per line, old value = new value" }), text("name", "Name for the new column", "")],
+    gen: function (v) {
+      needCol(v, "c", "a column");
+      var pairs = String(v.map || "").split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
+        var i = l.indexOf("="); if (i < 1) throw ue("Write each change as old value = new value."); return [l.slice(0, i).trim(), l.slice(i + 1).trim()];
+      });
+      if (!pairs.length) throw ue("Enter at least one change.");
+      var nm = blankv(v.name) ? v.c + " recoded" : String(v.name).trim();
+      var L = ["x <- as.character(data$" + rname(v.c) + ")", "new <- x"].concat(pairs.map(function (p) { return "new[x == " + rstr(p[0]) + "] <- " + rstr(p[1]); })).concat(["new"]);
+      return { pre: L, check: [], res: [".res <- list(add = list(" + addCol(nm, "new") + "))"], sub: v.c };
+    } });
+  def({ id: "bin", group: "data", name: "Bin into classes", find: "bin classes group cut intervals",
+    fields: [col("c", "Column"), num("start", "Lower limit of the first class"), num("width", "Class width"), text("name", "Name for the new column", "")],
+    gen: function (v) {
+      needCol(v, "c", "a column");
+      var s0 = rnum(v.start, "the lower limit"), w = rnum(v.width, "the class width"), nm = blankv(v.name) ? v.c + " classes" : String(v.name).trim();
+      var L = ["x <- data$" + rname(v.c), "breaks <- seq(" + s0 + ", by = " + w + ", length.out = floor((max(x, na.rm = TRUE) - " + s0 + ") / " + w + ") + 2)", "new <- as.character(cut(x, breaks, right = FALSE))", "new"];
+      return { pre: L, check: [".num(data[[" + q(v.c) + "]], " + q(v.c) + ")", "if (" + w + " <= 0) stop(\"The class width must be more than 0.\")"], res: [".res <- list(add = list(" + addCol(nm, "new") + "))"], sub: v.c };
+    } });
+  def({ id: "zscore", group: "data", name: "Standardize (z-scores)", find: "standardize z score",
+    fields: [col("c", "Column"), text("name", "Name for the new column", "")],
+    gen: function (v) {
+      needCol(v, "c", "a column");
+      var nm = blankv(v.name) ? v.c + " z-scores" : String(v.name).trim();
+      var L = ["x <- data$" + rname(v.c), "new <- (x - mean(x, na.rm = TRUE)) / sd(x, na.rm = TRUE)", "new"];
+      return { pre: L, check: [".num(data[[" + q(v.c) + "]], " + q(v.c) + ")"], res: [".res <- list(add = list(" + addCol(nm, "new") + "))"], sub: v.c };
+    } });
+  def({ id: "rank", group: "data", name: "Rank", find: "rank order ties",
+    fields: [col("c", "Column"), text("name", "Name for the new column", "")],
+    gen: function (v) {
+      needCol(v, "c", "a column");
+      var nm = blankv(v.name) ? v.c + " ranks" : String(v.name).trim();
+      return { pre: ["new <- rank(data$" + rname(v.c) + ", na.last = \"keep\")  # ties get the average rank", "new"], check: [".num(data[[" + q(v.c) + "]], " + q(v.c) + ")"], res: [".res <- list(add = list(" + addCol(nm, "new") + "))"], sub: v.c };
+    } });
+  def({ id: "sample", group: "data", name: "Random sample", find: "random sample select resample bootstrap",
+    fields: [col("c", "Sample from", { any: true }), num("size", "Sample size"), num("k", "Number of samples", "1"), chk("repl", "Sample with replacement", false), num("seed", "Seed", "", { hint: "Optional. The same seed gives the same samples." })],
+    gen: function (v) {
+      needCol(v, "c", "a column");
+      var n = rnum(v.size, "the sample size"), k = rnum(v.k, "the number of samples"), L = [];
+      if (!blankv(v.seed)) L.push("set.seed(" + rnum(v.seed, "the seed") + ")");
+      L.push("x <- data$" + rname(v.c)); L.push("x <- x[!is.na(x) & x != \"\"]");
+      L.push("samples <- replicate(" + k + ", sample(x, " + n + ", replace = " + (v.repl ? "TRUE" : "FALSE") + "), simplify = FALSE)");
+      var K = ["if (" + k + " < 1 || " + k + " > 200) stop(\"Take from 1 to 200 samples.\")"];
+      if (!v.repl) K.push("if (" + n + " > sum(!is.na(data[[" + q(v.c) + "]]) & data[[" + q(v.c) + "]] != \"\")) stop(\"Without replacement, the sample size cannot be more than the number of values.\")");
+      var R = [".res <- list(add = lapply(seq_along(samples), function(i) list(name = paste0(" + rstr("Sample") + ", i), values = as.list(samples[[i]]))))"];
+      return { pre: L, check: K, res: R, sub: v.c };
+    } });
+  var SIMS = [["norm", "Normal"], ["unif", "Uniform"], ["binom", "Binomial"], ["pois", "Poisson"], ["exp", "Exponential"]];
+  def({ id: "simulate", group: "data", name: "Simulate data", find: "simulate random generate rnorm",
+    fields: [sel("dist", "Distribution", SIMS, "norm"),
+      when(function (v) { return v.dist === "norm"; }, [num("p1", "Mean", "0"), num("p2", "Standard deviation", "1")]),
+      when(function (v) { return v.dist === "unif"; }, [num("p1", "Minimum", "0"), num("p2", "Maximum", "1")]),
+      when(function (v) { return v.dist === "binom"; }, [num("p1", "Number of trials n", ""), num("p2", "Probability of success p", "")]),
+      when(function (v) { return v.dist === "pois"; }, [num("p1", "Mean", "")]), when(function (v) { return v.dist === "exp"; }, [num("p1", "Rate", "1")]),
+      num("rows", "Values in each column"), num("k", "Number of columns", "1"), num("seed", "Seed", "", { hint: "Optional" })],
+    gen: function (v) {
+      var n = rnum(v.rows, "the number of values"), k = rnum(v.k, "the number of columns"), L = [], fn = "r" + v.dist;
+      var args = { norm: [rnum(v.p1, "the mean"), rnum(v.p2, "the standard deviation")], unif: [rnum(v.p1, "the minimum"), rnum(v.p2, "the maximum")], binom: [rnum(v.p1, "n"), rnum(v.p2, "p")], pois: [rnum(v.p1, "the mean")], exp: [rnum(v.p1, "the rate")] }[v.dist];
+      if (!blankv(v.seed)) L.push("set.seed(" + rnum(v.seed, "the seed") + ")");
+      L.push("sims <- replicate(" + k + ", " + fn + "(" + n + ", " + args.join(", ") + "), simplify = FALSE)");
+      var K = ["if (" + k + " < 1 || " + k + " > 200) stop(\"Make from 1 to 200 columns.\")", "if (" + n + " < 1 || " + n + " > 100000) stop(\"Use from 1 to 100000 values.\")"];
+      return { pre: L, check: K, res: [".res <- list(add = lapply(seq_along(sims), function(i) list(name = paste0(" + rstr(SIMS.filter(function (s) { return s[0] === v.dist; })[0][1]) + ", i), values = as.list(sims[[i]]))))"], sub: SIMS.filter(function (s) { return s[0] === v.dist; })[0][1] };
+    } });
+  def({ id: "stack", group: "data", name: "Stack columns", find: "stack combine long values groups",
+    fields: [cols("cs", "Columns to stack", { min: 2, any: true })],
+    gen: function (v) {
+      if (!v.cs || v.cs.length < 2) throw ue("Choose at least two columns.");
+      var L = ["s <- stack(lapply(data[c(" + v.cs.map(q).join(", ") + ")], function(z) z[!is.na(z) & z != \"\"]))", "s"];
+      return { pre: L, check: [], res: [".res <- list(add = list(" + addCol("Stacked values", "s$values") + ", " + addCol("Column", "as.character(s$ind)") + "))"], sub: v.cs.join(", ") };
+    } });
+  def({ id: "unstack", group: "data", name: "Split by group", find: "unstack split separate groups columns",
+    fields: [col("vals", "Values", { any: true }), col("grp", "Groups", { any: true })],
+    gen: function (v) {
+      needCol(v, "vals", "the values column"); needCol(v, "grp", "the groups column");
+      var L = ["parts <- split(data$" + rname(v.vals) + ", data$" + rname(v.grp) + ")", "parts"];
+      return { pre: L, check: [], res: [".res <- list(add = lapply(names(parts), function(g) list(name = paste0(" + rstr(v.vals + " ") + ", g), values = as.list(parts[[g]]))))"], sub: v.vals + " by " + v.grp };
+    } });
+  def({ id: "seq", group: "data", name: "Number sequence", find: "sequence numbers 1 to n index",
+    fields: [num("from", "From", "1"), num("to", "To"), num("by", "Step", "1"), text("name", "Name for the new column", "Index")],
+    gen: function (v) {
+      var L = ["new <- seq(" + rnum(v.from, "the first value") + ", " + rnum(v.to, "the last value") + ", by = " + rnum(v.by, "the step") + ")", "new"];
+      return { pre: L, check: ["if (abs((" + rnum(v.to, "the last value") + " - " + rnum(v.from, "the first value") + ") / " + rnum(v.by, "the step") + ") > 100000) stop(\"That sequence is too long.\")"], res: [".res <- list(add = list(" + addCol(blankv(v.name) ? "Index" : String(v.name).trim(), "new") + "))"], sub: "" };
+    } });
+  def({ id: "rowstats", group: "data", name: "Row statistics", find: "row mean sum across columns sample means",
+    fields: [cols("cs", "Columns", { min: 2 }), sel("fn", "Statistic", [["mean", "Mean"], ["sum", "Sum"], ["sd", "Standard deviation"], ["median", "Median"], ["min", "Minimum"], ["max", "Maximum"]], "mean"), text("name", "Name for the new column", "")],
+    gen: function (v) {
+      if (!v.cs || v.cs.length < 2) throw ue("Choose at least two columns.");
+      var nm = blankv(v.name) ? "Row " + v.fn : String(v.name).trim();
+      var L = ["m <- as.matrix(data[c(" + v.cs.map(q).join(", ") + ")])", "new <- apply(m, 1, " + v.fn + ")", "new"];
+      return { pre: L, check: v.cs.map(function (c) { return ".num(data[[" + q(c) + "]], " + q(c) + ")"; }), res: [".res <- list(add = list(" + addCol(nm, "new") + "))"], sub: v.cs.join(", ") };
+    } });
+
+  // ============================================================ R console
+  def({ id: "console", group: "r", name: "Run R code", find: "r console script code",
+    fields: [text("code", "R code", "", { area: true, code: true, hint: "Columns are variables with their names. to_sheet(x, \"Name\") puts a result in the sheet." })],
+    gen: function (v) {
+      if (blankv(v.code)) throw ue("Type some R code.");
+      return { pre: [String(v.code)], check: [], res: [".res <- list(add = if (!is.null(.sheet_out)) list(.sheet_out) else NULL); .sheet_out <- NULL"], console: true, plot: true, sub: "" };
+    } });
+
+  var BY = {}; LIST.forEach(function (m) { BY[m.id] = m; });
+  LIST.forEach(function (m) { if (m.alias) { var t = BY[m.alias]; m.fields = t.fields; m.gen = t.gen; } });
+  return { list: LIST, byId: BY, groups: GROUPS, rname: rname, rstr: rstr, DISTS: DISTS, ue: ue, prelude: pre };
+})();
+</script>
+<script>
+// SPDX-License-Identifier: GPL-3.0-or-later
+/* Stats Workbench app: sheet, method forms, R runner (webR), results notebook. */
+(function () {
+  "use strict";
+  var WEBR_VERSION = "0.6.1";
+  var WEBR_CDN = "https://webr.r-wasm.org/v" + WEBR_VERSION + "/";
+  var KEYS = { data: "statsWorkbench.v3.data", settings: "statsWorkbench.v3.settings", forms: "statsWorkbench.v3.forms", split: "statsWorkbench.v3.split2" };
+  var Mx = Methods, rname = Mx.rname, rstr = Mx.rstr;
+
+  // ------------------------------------------------------------------ helpers
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $all(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function esc(s) { return String(s === null || s === undefined ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function load(k, d) { try { var s = localStorage.getItem(k); return s ? JSON.parse(s) : d; } catch (e) { return d; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+  function announce(msg) { var r = $("#announcer"); r.textContent = ""; setTimeout(function () { r.textContent = msg; }, 40); }
+  function colLetter(i) { var s = ""; i++; while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+  function isNumText(t) { return /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(t); }
+  function isFormula(s) { return /^\s*=/.test(String(s)); }
+  var settings = Object.assign({ digits: 8, p: "4", code: false }, load(KEYS.settings, {}));
+  var formMemory = load(KEYS.forms, {});
+
+  // ===================================================================== data
+  function blank(nc, nr) { var c = []; for (var i = 0; i < nc; i++) c.push({ name: "", cells: new Array(nr).fill("") }); return { cols: c, nrows: nr }; }
+  var data = load(KEYS.data, null);
+  if (!data || !Array.isArray(data.cols) || !data.cols.length) data = blank(10, 40);
+  normalize();
+  var dataVersion = 1, saveTimer = null;
+  function normalize() {
+    data.nrows = Math.max(40, data.nrows || 0, Math.max.apply(null, data.cols.map(function (c) { return c.cells.length; })) + 5);
+    data.cols.forEach(function (c) { c.name = c.name || ""; while (c.cells.length < data.nrows) c.cells.push(""); });
+    while (data.cols.length < 8) data.cols.push({ name: "", cells: new Array(data.nrows).fill("") });
+  }
+  function nameOf(i) { return String(data.cols[i].name || "").trim() || colLetter(i); }
+  function lastFilled(col) { for (var i = col.cells.length - 1; i >= 0; i--) { var s = String(col.cells[i]).trim(); if (s !== "" && !isFormula(s)) return i; } return -1; }
+  function usedIdx() { var out = []; data.cols.forEach(function (c, i) { if (lastFilled(c) >= 0) out.push(i); }); return out; }
+  function usedNames() { return usedIdx().map(nameOf); }
+  function idxOf(name) { for (var i = 0; i < data.cols.length; i++) if (nameOf(i) === name) return i; return -1; }
+  function uniqueName(base, except) { var n = base, k = 2; while (data.cols.some(function (c, i) { return i !== except && nameOf(i) === n; })) n = base + " " + (k++); return n; }
+  function touched(skipForms) {
+    dataVersion++; clearTimeout(saveTimer); saveTimer = setTimeout(function () { save(KEYS.data, data); }, 400);
+    scheduleRefresh(); updateFoot(); if (!skipForms) refreshFormColumns();
+  }
+  // undo and redo keep whole-sheet snapshots
+  var past = [], future = [], lastSnap = null;
+  function snapshot() { return JSON.stringify(data); }
+  function checkpoint() { var s = snapshot(); if (s === lastSnap) return; past.push(s); if (past.length > 60) past.shift(); future = []; lastSnap = s; undoButtons(); }
+  function restore(s) { data = JSON.parse(s); normalize(); lastSnap = s; renderGrid(); touched(); }
+  function undo() { if (!past.length) return; var cur = snapshot(); var prev = past.pop(); if (prev === cur && past.length) prev = past.pop(); future.push(cur); restore(prev); undoButtons(); announce("Undone."); }
+  function redo() { if (!future.length) return; past.push(snapshot()); restore(future.pop()); undoButtons(); announce("Redone."); }
+  function undoButtons() { $("#btn-undo").disabled = !past.length; $("#btn-redo").disabled = !future.length; }
+
+  // R code that recreates every used column as a variable and as a column of the data frame `data`
+  function bindingCode() {
+    var idx = usedIdx(), lines = ["rm(list = intersect(ls(), .bound_names))"], names = [], rows = 0;
+    idx.forEach(function (i) { rows = Math.max(rows, lastFilled(data.cols[i]) + 1); });
+    idx.forEach(function (i) {
+      var c = data.cols[i], vals = [], numeric = true;
+      for (var r = 0; r < rows; r++) { var t = String(c.cells[r] === undefined ? "" : c.cells[r]).trim(); if (isFormula(t)) t = ""; vals.push(t); if (t !== "" && !isNumText(t)) numeric = false; }
+      lines.push(rname(nameOf(i)) + " <- c(" + vals.map(function (t) { return t === "" ? "NA" : (numeric ? String(Number(t)) : rstr(t)); }).join(", ") + ")");
+      names.push(nameOf(i));
+    });
+    // a variable keeps only its filled values; the data frame keeps rows lined up
+    lines.push("data <- data.frame(" + names.map(function (n) { return rstr(n) + " = " + rname(n); }).join(", ") + (names.length ? ", " : "") + "check.names = FALSE, stringsAsFactors = FALSE)");
+    names.forEach(function (n) { lines.push(rname(n) + " <- " + rname(n) + "[!is.na(" + rname(n) + ")]"); });
+    lines.push(".bound_names <- c(" + names.map(rstr).join(", ") + ")");
+    return lines.join("\n");
+  }
+
+  // ======================================================================== R
+  var R = { webR: null, shelter: null, ready: false, failed: false, queue: Promise.resolve(), synced: 0, version: "" };
+  function setStatus(kind, text) { var el = $("#r-status"); el.dataset.kind = kind; el.textContent = text; }
+  async function startR() {
+    setStatus("busy", "Starting R (the first time can take a minute)");
+    var bases = [];
+    if (/^https?:$/.test(location.protocol)) bases.push({ base: new URL("./webr/", location.href).href, file: "webr.js" });
+    bases.push({ base: WEBR_CDN, file: "webr.mjs" });
+    var mod = null, chosen = null;
+    for (var i = 0; i < bases.length && !mod; i++) { try { mod = await import(bases[i].base + bases[i].file); chosen = bases[i].base; } catch (e) { mod = null; } }
+    if (!mod) return failR("R could not be loaded. Opened from a file, this page needs an internet connection to download R the first time.");
+    try {
+      R.webR = new mod.WebR({ baseUrl: chosen });
+      await Promise.race([R.webR.init(), new Promise(function (_, rej) { setTimeout(function () { rej(new Error("it took longer than 2 minutes")); }, 120000); })]);
+      R.shelter = await new R.webR.Shelter();
+      await R.webR.evalRVoid("options(width = 90)\n.bound_names <- character(0)\n" + $("#r-helpers").textContent);
+      R.version = await R.webR.evalRString("paste(R.version$major, R.version$minor, sep = '.')");
+      R.ready = true;
+      setStatus("ready", "R " + R.version + " ready");
+      $all("[data-needs-r]").forEach(function (b) { b.disabled = false; });
+      announce("R is ready.");
+      scheduleRefresh();
+    } catch (e) { failR("R could not start: " + e.message); }
+  }
+  function failR(msg) { R.failed = true; setStatus("error", "R not available"); var b = $("#r-banner"); b.hidden = false; b.textContent = msg; }
+  function enqueue(fn) { var p = R.queue.then(fn, fn); R.queue = p.catch(function () { }); return p; }
+  async function syncData() { if (R.synced === dataVersion) return; var v = dataVersion; await R.webR.evalRVoid(bindingCode()); R.synced = v; }
+  // run code; returns streams, graphics and the JSON result when asked for
+  function runR(code, opt) {
+    if (!R.ready) return Promise.reject(new Error(R.failed ? "R is not available." : "R is still starting. Try again in a moment."));
+    return enqueue(async function () {
+      await syncData();
+      var out = { lines: [], images: [], json: null };
+      var res = await R.shelter.captureR(code, {
+        withAutoprint: !!opt.autoprint, captureStreams: true, captureConditions: false,
+        captureGraphics: opt.plot ? { width: opt.w || 640, height: opt.h || 390, pointsize: 14, bg: "white" } : false
+      });
+      res.output.forEach(function (o) { out.lines.push({ type: o.type, text: String(o.data) }); });
+      out.images = res.images || [];
+      if (opt.json) { try { out.json = JSON.parse(await R.webR.evalRString(opt.json)); } catch (e) { out.json = { error: "The result could not be read: " + e.message }; } }
+      try { await R.shelter.purge(); } catch (e2) { }
+      R.synced = 0;
+      return out;
+    });
+  }
+  async function evalStrings(code) { var obj = await R.shelter.evalR(code); try { return await obj.toArray(); } finally { try { await R.shelter.purge(); } catch (e) { } } }
+
+  // formula cells, recomputed after data changes
+  var formulaResults = {}, refreshTimer = null;
+  function scheduleRefresh() { clearTimeout(refreshTimer); refreshTimer = setTimeout(refreshFormulas, 300); }
+  function refreshFormulas() {
+    if (!R.ready) return;
+    var cells = [];
+    data.cols.forEach(function (c, ci) { c.cells.forEach(function (s, ri) { if (isFormula(s)) cells.push({ ci: ci, ri: ri, expr: String(s).replace(/^\s*=/, "") }); }); });
+    if (!cells.length) { formulaResults = {}; return; }
+    enqueue(async function () {
+      await syncData();
+      var code = "vapply(c(" + cells.map(function (c) { return rstr(c.expr); }).join(", ") + "), function(e) tryCatch({ v <- eval(parse(text = e), envir = globalenv()); paste(format(v, digits = " + settings.digits + "), collapse = \" \") }, error = function(err) paste(\"#ERROR:\", conditionMessage(err))), character(1), USE.NAMES = FALSE)";
+      try { var res = await evalStrings(code); formulaResults = {}; cells.forEach(function (c, i) { formulaResults[c.ci + ":" + c.ri] = res[i]; }); } catch (e) { }
+      paintFormulas(); markCurrent();
+    });
+  }
+  function paintFormulas() {
+    Object.keys(formulaResults).forEach(function (k) {
+      var p = k.split(":"), el = cellEl(+p[1], +p[0]);
+      if (el && document.activeElement !== el) { el.value = formulaResults[k]; el.classList.toggle("err", /^#ERROR/.test(formulaResults[k])); el.classList.add("formula"); }
+    });
+  }
+
+  // ===================================================================== grid
+  var current = { r: 0, c: 0 };
+  function renderGrid() {
+    var h1 = '<tr><th scope="col" class="corner"><span class="visually-hidden">Row</span></th>' + data.cols.map(function (c, i) { return '<th scope="col" data-c="' + i + '">' + colLetter(i) + "</th>"; }).join("") + "</tr>";
+    var h2 = '<tr><th scope="row" class="rowhead namehead">Name</th>' + data.cols.map(function (c, i) {
+      return '<th><input class="colname" data-c="' + i + '" value="' + esc(c.name) + '" placeholder="' + colLetter(i) + '" aria-label="Name of column ' + colLetter(i) + '" spellcheck="false" autocomplete="off"></th>';
+    }).join("") + "</tr>";
+    var body = ""; for (var r = 0; r < data.nrows; r++) body += rowHtml(r);
+    $("#grid").innerHTML = "<thead>" + h1 + h2 + "</thead><tbody>" + body + "</tbody>";
+    paintFormulas(); markCurrent(); updateFoot();
+  }
+  function rowHtml(r) {
+    var s = '<tr><th scope="row" class="rowhead">' + (r + 1) + "</th>";
+    data.cols.forEach(function (c, i) {
+      var raw = c.cells[r], shown = isFormula(raw) ? (formulaResults[i + ":" + r] || "…") : raw;
+      s += '<td><input class="cell' + (isFormula(raw) ? " formula" : "") + '" data-r="' + r + '" data-c="' + i + '" value="' + esc(shown) + '" aria-label="' + esc(nameOf(i)) + ", row " + (r + 1) + '" autocomplete="off" spellcheck="false"></td>';
+    });
+    return s + "</tr>";
+  }
+  function cellEl(r, c) { return $('.cell[data-r="' + r + '"][data-c="' + c + '"]'); }
+  function addRows(k) { var tb = $("#grid tbody"), h = ""; for (var i = 0; i < k; i++) { data.cols.forEach(function (c) { c.cells.push(""); }); h += rowHtml(data.nrows); data.nrows++; } tb.insertAdjacentHTML("beforeend", h); }
+  function focusCell(r, c) { if (r < 0) r = 0; if (c < 0) c = 0; if (c >= data.cols.length) c = data.cols.length - 1; while (r >= data.nrows) addRows(10); var el = cellEl(r, c); if (el) { el.focus(); el.select(); } }
+  function markCurrent() {
+    $all("#grid thead tr:first-child th[data-c]").forEach(function (th) { th.classList.toggle("on", +th.dataset.c === current.c); });
+    $("#cell-ref").textContent = colLetter(current.c) + (current.r + 1);
+    var raw = data.cols[current.c] ? data.cols[current.c].cells[current.r] : "";
+    var fb = $("#formula-input"); if (document.activeElement !== fb) fb.value = raw || "";
+    var res = formulaResults[current.c + ":" + current.r];
+    $("#formula-result").textContent = isFormula(raw) && res !== undefined ? "= " + res : "";
+  }
+  function updateFoot() {
+    var c = data.cols[current.c]; if (!c) return;
+    var n = c.cells.filter(function (s) { s = String(s).trim(); return s !== "" && !isFormula(s); }).length;
+    var text = c.cells.some(function (s) { s = String(s).trim(); return s !== "" && !isFormula(s) && !isNumText(s); });
+    $("#sheet-foot").textContent = "Column " + colLetter(current.c) + (c.name ? " (" + c.name + ")" : "") + ": " + (n ? n + (n === 1 ? " value" : " values") + (text ? ", text" : ", numbers") : "empty");
+  }
+  var editStarted = false;
+  function setCell(r, c, value) { if (!editStarted) { checkpoint(); editStarted = true; } data.cols[c].cells[r] = value; if (r >= data.nrows - 2) addRows(10); touched(true); clearTimeout(formsTimer); formsTimer = setTimeout(refreshFormColumns, 700); }
+  var formsTimer = null;
+  function splitPasted(text) {
+    var lines = text.replace(/\r/g, "").split("\n");
+    while (lines.length && lines[lines.length - 1].trim() === "") lines.pop();
+    if (!lines.length) return [];
+    if (lines.length === 1) {
+      if (lines[0].indexOf("\t") >= 0) return [lines[0].split("\t")];
+      return lines[0].split(/[,;]\s*|\s+/).filter(function (s) { return s !== ""; }).map(function (p) { return [p]; });
+    }
+    var tabs = lines.some(function (l) { return l.indexOf("\t") >= 0; });
+    var commas = !tabs && lines.every(function (l) { return l.indexOf(",") >= 0; });
+    return lines.map(function (l) { return tabs ? l.split("\t") : commas ? csvLine(l) : [l]; });
+  }
+  function csvLine(line) {
+    var out = [], cur = "", q = false;
+    for (var i = 0; i < line.length; i++) { var ch = line[i]; if (q) { if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; } else if (ch === '"') q = true; else if (ch === "," || ch === "\t") { out.push(cur); cur = ""; } else cur += ch; }
+    out.push(cur); return out.map(function (s) { return s.trim(); });
+  }
+  function parseCsv(text) { return text.replace(/^﻿/, "").split(/\r?\n/).filter(function (l) { return l.trim() !== ""; }).map(csvLine); }
+  function fillBlock(r0, c0, rows) {
+    checkpoint();
+    var need = c0 + Math.max.apply(null, rows.map(function (r) { return r.length; }));
+    while (data.cols.length < need) data.cols.push({ name: "", cells: new Array(data.nrows).fill("") });
+    while (data.nrows < r0 + rows.length + 5) { data.nrows++; data.cols.forEach(function (c) { c.cells.push(""); }); }
+    rows.forEach(function (row, i) { row.forEach(function (v, j) { data.cols[c0 + j].cells[r0 + i] = String(v).trim(); }); });
+    renderGrid(); touched();
+  }
+  function looksLikeHeader(rows) { return rows.length > 1 && rows[0].some(function (v) { return String(v).trim() !== "" && !isNumText(String(v).trim()); }) && rows.slice(1).some(function (r) { return r.some(function (v) { return isNumText(String(v).trim()); }); }); }
+  function loadTable(rows, header, mode) {
+    if (!rows.length) throw new Error("No data found.");
+    checkpoint();
+    var width = Math.max.apply(null, rows.map(function (r) { return r.length; }));
+    var names = header ? rows[0] : null, body = header ? rows.slice(1) : rows;
+    if (mode === "replace") data = blank(0, Math.max(40, body.length + 5));
+    else while (data.cols.length && lastFilled(data.cols[data.cols.length - 1]) < 0 && !data.cols[data.cols.length - 1].name) data.cols.pop();
+    while (data.nrows < body.length + 5) data.nrows++;
+    data.cols.forEach(function (c) { while (c.cells.length < data.nrows) c.cells.push(""); });
+    for (var j = 0; j < width; j++) {
+      data.cols.push({ name: "", cells: new Array(data.nrows).fill("") });
+      var ci = data.cols.length - 1, col = data.cols[ci];
+      if (names && String(names[j] || "").trim()) col.name = uniqueName(String(names[j]).trim(), ci);
+      body.forEach(function (r, i) { col.cells[i] = r[j] === undefined ? "" : String(r[j]).trim(); });
+    }
+    normalize(); renderGrid(); touched();
+  }
+  function addColumn(name, values, replaceSameName) {
+    var ci = replaceSameName ? idxOf(name) : -1;
+    if (ci < 0) {
+      ci = data.cols.findIndex(function (c) { return lastFilled(c) < 0 && !c.name && !c.cells.some(isFormula); });
+      if (ci < 0) { data.cols.push({ name: "", cells: new Array(data.nrows).fill("") }); ci = data.cols.length - 1; }
+      data.cols[ci].name = uniqueName(String(name).slice(0, 40) || "Result", ci);
+    }
+    while (data.nrows < values.length + 3) { data.nrows++; data.cols.forEach(function (c) { c.cells.push(""); }); }
+    data.cols[ci].cells = data.cols[ci].cells.map(function (_, i) { var x = values[i]; return i < values.length && x !== null && x !== undefined && x !== "NA" ? fmtCell(x) : ""; });
+    return nameOf(ci);
+  }
+  function fmtCell(x) { if (typeof x === "number") return Number.isInteger(x) ? String(x) : String(Number(x.toPrecision(12))); return String(x); }
+  function toCsv() {
+    var idx = usedIdx(); if (!idx.length) throw new Error("There is no data to save.");
+    var n = Math.max.apply(null, idx.map(function (i) { return lastFilled(data.cols[i]); })) + 1;
+    var q = function (s) { s = String(s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    var lines = [idx.map(function (i) { return q(nameOf(i)); }).join(",")];
+    for (var r = 0; r < n; r++) lines.push(idx.map(function (i) { var s = data.cols[i].cells[r] || ""; return q(isFormula(s) ? "" : s); }).join(","));
+    return lines.join("\r\n") + "\r\n";
+  }
+  function download(name, blob) { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+
+  function wireGrid() {
+    var g = $("#grid");
+    g.addEventListener("focusin", function (e) {
+      var t = e.target; editStarted = false;
+      if (t.classList.contains("cell")) {
+        current = { r: +t.dataset.r, c: +t.dataset.c };
+        var raw = data.cols[current.c].cells[current.r];
+        if (isFormula(raw)) t.value = raw;
+        markCurrent(); updateFoot();
+      } else if (t.classList.contains("colname")) { current = { r: current.r, c: +t.dataset.c }; markCurrent(); updateFoot(); }
+    });
+    g.addEventListener("focusout", function (e) {
+      var t = e.target;
+      if (t.classList.contains("cell") && isFormula(t.value)) { t.value = formulaResults[t.dataset.c + ":" + t.dataset.r] || "…"; t.classList.add("formula"); }
+    });
+    g.addEventListener("input", function (e) {
+      var t = e.target;
+      if (t.classList.contains("cell")) { setCell(+t.dataset.r, +t.dataset.c, t.value); t.classList.toggle("formula", isFormula(t.value)); $("#formula-input").value = t.value; }
+    });
+    g.addEventListener("change", function (e) {
+      var t = e.target;
+      if (t.classList.contains("colname")) {
+        checkpoint();
+        var c = +t.dataset.c, nm = t.value.trim();
+        if (nm && data.cols.some(function (col, i) { return i !== c && nameOf(i) === nm; })) nm = uniqueName(nm, c);
+        data.cols[c].name = nm; t.value = nm;
+        $all('.cell[data-c="' + c + '"]').forEach(function (el) { el.setAttribute("aria-label", nameOf(c) + ", row " + (+el.dataset.r + 1)); });
+        touched();
+      }
+    });
+    g.addEventListener("keydown", function (e) {
+      var t = e.target;
+      if (t.classList.contains("colname") && (e.key === "Enter" || e.key === "ArrowDown")) { e.preventDefault(); t.blur(); focusCell(0, +t.dataset.c); return; }
+      if (!t.classList.contains("cell")) return;
+      var r = +t.dataset.r, c = +t.dataset.c;
+      if (e.key === "Enter") { e.preventDefault(); focusCell(e.shiftKey ? r - 1 : r + 1, c); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); focusCell(r + 1, c); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); if (r === 0) $('.colname[data-c="' + c + '"]').focus(); else focusCell(r - 1, c); }
+      else if (e.key === "ArrowRight" && t.selectionStart === t.value.length) { e.preventDefault(); focusCell(r, c + 1); }
+      else if (e.key === "ArrowLeft" && t.selectionStart === 0 && t.selectionEnd === 0) { e.preventDefault(); focusCell(r, c - 1); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); }
+    });
+    g.addEventListener("paste", function (e) {
+      var t = e.target; if (!t.classList.contains("cell")) return;
+      var text = (e.clipboardData || window.clipboardData).getData("text");
+      if (!/[\t\n,;]|\S\s+\S/.test(text.trim())) return;
+      e.preventDefault();
+      var rows = splitPasted(text);
+      if (rows.length) { fillBlock(+t.dataset.r, +t.dataset.c, rows); announce("Pasted " + rows.length + " rows."); focusCell(+t.dataset.r, +t.dataset.c); }
+    });
+    var fb = $("#formula-input");
+    fb.addEventListener("focus", function () { editStarted = false; });
+    fb.addEventListener("input", function () { var el = cellEl(current.r, current.c); setCell(current.r, current.c, fb.value); if (el) { el.value = fb.value; el.classList.toggle("formula", isFormula(fb.value)); } });
+    fb.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); focusCell(current.r + 1, current.c); } });
+  }
+
+  // ============================================================ sample data (invented)
+  var SAMPLES = {
+    backpacks: { label: "Backpack weights (pounds)", cols: { "Backpack (lbs)": [12.4, 18.9, 9.7, 22.1, 15.3, 18.9, 11.6, 25.8, 14.2, 9.7, 16.5] } },
+    commute: { label: "Commute times and travel mode", cols: { Minutes: [12, 25, 18, 40, 22, 15, 35, 28, 19, 45, 21, 16, 30, 24, 52, 14], Mode: ["Car", "Bus", "Car", "Bus", "Car", "Bike", "Bus", "Car", "Car", "Bus", "Bike", "Car", "Bus", "Car", "Bus", "Bike"] } },
+    quiz: { label: "Quiz scores in three sections", cols: { "Section 1": [72, 85, 90, 68, 77, 81, 94, 70], "Section 2": [88, 79, 92, 85, 90, 76, 83, 95], "Section 3": [65, 74, 70, 82, 69, 77, 73, 80] } },
+    study: { label: "Study hours and exam scores", cols: { Hours: [2, 5, 1, 8, 4, 6, 3, 7, 9, 5, 2, 6], Score: [61, 74, 55, 89, 70, 80, 66, 84, 93, 76, 60, 79] } },
+    pairs: { label: "Resting pulse before and after a program", cols: { Before: [78, 82, 71, 90, 66, 85, 74, 88], After: [72, 80, 70, 84, 65, 79, 75, 81] } },
+    survey: { label: "Survey: phone brand and year", cols: { Brand: ["A", "B", "A", "C", "B", "A", "A", "C", "B", "A", "C", "A", "B", "B", "A", "C", "A", "B", "A", "A"], Year: ["First", "Second", "First", "First", "Second", "Second", "First", "Second", "First", "First", "Second", "Second", "First", "Second", "First", "First", "Second", "First", "Second", "First"] } }
+  };
+  function loadSample(key) {
+    var s = SAMPLES[key]; if (!s) return;
+    var names = Object.keys(s.cols), n = Math.max.apply(null, names.map(function (k) { return s.cols[k].length; }));
+    var rows = [names]; for (var i = 0; i < n; i++) rows.push(names.map(function (k) { return s.cols[k][i] === undefined ? "" : String(s.cols[k][i]); }));
+    loadTable(rows, true, "replace"); announce("Loaded " + s.label + ".");
+  }
+
+  // ============================================================ method library
+  function renderLibrary(q) {
+    q = String(q || "").trim().toLowerCase();
+    var html = "", any = false;
+    Mx.groups.forEach(function (g) {
+      var items = Mx.list.filter(function (m) { return m.group === g[0] && (!q || (m.name + " " + g[1] + " " + (m.find || "")).toLowerCase().indexOf(q) >= 0); });
+      if (!items.length) return; any = true;
+      html += '<div class="lib-group"><h3 id="lg-' + g[0] + '">' + esc(g[1]) + '</h3><ul aria-labelledby="lg-' + g[0] + '">' + items.map(function (m) { return '<li><button type="button" data-m="' + m.id + '">' + esc(m.name) + "</button></li>"; }).join("") + "</ul></div>";
+    });
+    $("#lib-list").innerHTML = any ? html : '<p class="lib-empty">No method matches. Try a shorter word.</p>';
+  }
+
+  // ============================================================ method forms
+  var cur = null, whenList = [], valFields = [], colFields = [];
+  function fieldDefaults(fields, v) {
+    fields.forEach(function (f) {
+      if (f.t === "when" || f.t === "box") return fieldDefaults(f.fields, v);
+      if (f.t === "chks") { f.opts.forEach(function (o) { if (v[o[0]] === undefined) v[o[0]] = !!o[2]; }); return; }
+      if (f.t === "hyp") { if (v.h0 === undefined || f.fixed) v.h0 = f.def; if (v.alt === undefined) v.alt = ""; return; }
+      if (f.t === "prob") { ["op", "a", "b", "qp"].forEach(function (k) { if (v[k] === undefined) v[k] = ""; }); if (v.qside === undefined) v.qside = ""; return; }
+      if (f.id && v[f.id] === undefined) v[f.id] = f.t === "chk" ? !!f.def : f.t === "cols" ? [] : (f.def === undefined ? "" : f.def);
+    });
+    return v;
+  }
+  function colOptions(selected, optional) {
+    var names = usedNames(), html = '<option value="">' + (optional ? "None" : "Choose a column") + "</option>";
+    names.forEach(function (n) { html += '<option' + (n === selected ? " selected" : "") + ' value="' + esc(n) + '">' + esc(n) + "</option>"; });
+    if (selected && names.indexOf(selected) < 0) html += '<option selected value="' + esc(selected) + '">' + esc(selected) + " (not in the sheet)</option>";
+    return html;
+  }
+  function distinctValues(name) {
+    var i = idxOf(name); if (i < 0) return [];
+    var seen = {}, out = [];
+    data.cols[i].cells.forEach(function (s) { s = String(s).trim(); if (s !== "" && !isFormula(s) && !seen[s]) { seen[s] = 1; out.push(s); } });
+    return out.sort(function (a, b) { return isNumText(a) && isNumText(b) ? a - b : a.localeCompare(b); }).slice(0, 200);
+  }
+  function hintHtml(f, id) { return f.hint ? '<p class="hint" id="' + id + '-hint">' + esc(f.hint) + "</p>" : ""; }
+  function fieldHtml(f, v) {
+    var id = "f-" + f.id, dby = f.hint ? ' aria-describedby="' + id + '-hint"' : "";
+    switch (f.t) {
+      case "col": colFields.push(f); return '<div class="fld"><label for="' + id + '">' + esc(f.label) + '</label><select id="' + id + '" data-fid="' + f.id + '" data-kind="col"' + (f.optional ? ' data-optional="1"' : "") + dby + ">" + colOptions(v[f.id], f.optional) + "</select>" + hintHtml(f, id) + "</div>";
+      case "cols": colFields.push(f); return '<fieldset class="fld"><legend>' + esc(f.label) + '</legend><div class="colset" id="' + id + '" data-fid="' + f.id + '" data-kind="cols">' + colsetHtml(f, v[f.id] || []) + "</div></fieldset>";
+      case "num": case "text":
+        if (f.area) return '<div class="fld"><label for="' + id + '">' + esc(f.label) + '</label><textarea id="' + id + '" data-fid="' + f.id + '" data-kind="text" spellcheck="false"' + (f.code ? ' class="code"' : "") + dby + ">" + esc(v[f.id]) + "</textarea>" + hintHtml(f, id) + "</div>";
+        return '<div class="fld"><label for="' + id + '">' + esc(f.label) + '</label><input type="text" id="' + id + '" data-fid="' + f.id + '" data-kind="text" value="' + esc(v[f.id]) + '" autocomplete="off" spellcheck="false"' + (f.t === "num" ? ' inputmode="decimal"' : "") + dby + ">" + hintHtml(f, id) + "</div>";
+      case "sel": return '<div class="fld"><label for="' + id + '">' + esc(f.label) + '</label><select id="' + id + '" data-fid="' + f.id + '" data-kind="sel"' + dby + ">" + f.opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(v[f.id]) === o[0] ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>" + hintHtml(f, id) + "</div>";
+      case "seg": return '<fieldset class="fld"><legend>' + esc(f.label) + '</legend><div class="seg" data-fid="' + f.id + '" data-kind="seg">' + f.opts.map(function (o) { return '<label><input type="radio" name="' + id + '" value="' + o[0] + '"' + (v[f.id] === o[0] ? " checked" : "") + ">" + esc(o[1]) + "</label>"; }).join("") + "</div></fieldset>";
+      case "chk": return '<div class="fld"><label class="choice"><input type="checkbox" id="' + id + '" data-fid="' + f.id + '" data-kind="chk"' + (v[f.id] ? " checked" : "") + "> " + esc(f.label) + "</label></div>";
+      case "chks": return '<fieldset class="fld"><legend>' + esc(f.label) + '</legend><div class="statset">' + f.opts.map(function (o) { return '<label class="choice"><input type="checkbox" id="f-' + o[0] + '" data-fid="' + o[0] + '" data-kind="chk"' + (v[o[0]] ? " checked" : "") + "> " + esc(o[1]) + "</label>"; }).join("") + "</div></fieldset>";
+      case "val": valFields.push(f); return '<div class="fld"><label for="' + id + '">' + esc(f.label) + '</label><select id="' + id + '" data-fid="' + f.id + '" data-kind="sel" data-of="' + f.of + '">' + valOptions(v[f.of], v[f.id]) + "</select></div>";
+      case "note": return '<p class="fld-note">' + f.html + "</p>";
+      case "box": return '<fieldset class="box"><legend>' + esc(f.label) + "</legend>" + f.fields.map(function (g) { return fieldHtml(prefixed(g, f), v); }).join("") + "</fieldset>";
+      case "when": whenList.push(f); return '<div data-w="' + (whenList.length - 1) + '">' + f.fields.map(function (g) { return fieldHtml(g, v); }).join("") + "</div>";
+      case "hyp":
+        var opts = [["", "Choose"], ["ne", "≠"], ["lt", "<"], ["gt", ">"]], fixed = !!f.fixed;
+        return '<fieldset class="hyp"><legend>' + esc(f.legend || "Hypotheses") + '</legend>' +
+          '<div class="line"><span class="h" aria-hidden="true">H<sub>0</sub>:</span><span class="sym" aria-hidden="true">' + esc(f.param) + ' =</span><label class="visually-hidden" for="f-h0">H0, ' + esc(f.param) + ' equals</label>' +
+          '<input type="text" id="f-h0" data-fid="h0" data-kind="text" value="' + esc(fixed ? f.def : v.h0) + '" inputmode="decimal" autocomplete="off"' + (fixed ? ' readonly class="locked"' : "") + "></div>" +
+          '<div class="line"><span class="h" aria-hidden="true">H<sub>A</sub>:</span><span class="sym" aria-hidden="true">' + esc(f.param) + '</span><label class="visually-hidden" for="f-alt">HA, symbol between ' + esc(f.param) + ' and the H0 value</label><select id="f-alt" data-fid="alt" data-kind="sel">' +
+          opts.map(function (o) { return '<option value="' + o[0] + '"' + (v.alt === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") +
+          '</select><output class="echo" id="f-h0-echo" for="f-h0" aria-label="H0 value">' + esc(fixed ? f.def : v.h0) + "</output></div></fieldset>";
+      case "prob":
+        var ops = [["", "Choose"]].concat(f.cont ? [] : [["eq", "X = x"]]).concat([["le", "X ≤ x"], ["lt", "X < x"], ["ge", "X ≥ x"], ["gt", "X > x"], ["between", "a ≤ X ≤ b"]]);
+        return '<div data-find="p"><fieldset class="fld"><legend>Probability statement</legend><div class="probst"><span aria-hidden="true">P(</span><label class="visually-hidden" for="f-op">Form of the probability statement</label><select id="f-op" data-fid="op" data-kind="sel">' +
+          ops.map(function (o) { return '<option value="' + o[0] + '"' + (v.op === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + '</select><span aria-hidden="true">)</span></div>' +
+          '<div class="probvals"><div class="pv"><label for="f-a" id="f-a-lab">' + (v.op === "between" ? "a" : "x") + '</label><input type="text" id="f-a" data-fid="a" data-kind="text" value="' + esc(v.a) + '" inputmode="decimal" autocomplete="off"></div>' +
+          '<div class="pv" data-between hidden><label for="f-b">b</label><input type="text" id="f-b" data-fid="b" data-kind="text" value="' + esc(v.b) + '" inputmode="decimal" autocomplete="off"></div></div>' +
+          '<p class="stmt" id="prob-stmt" aria-hidden="true"></p></fieldset></div>' +
+          (f.cont ? '<div data-find="x"><fieldset class="fld"><legend>Probability statement</legend><div class="probst"><span aria-hidden="true">P(</span><label class="visually-hidden" for="f-qside">Form of the probability statement</label><select id="f-qside" data-fid="qside" data-kind="sel">' + [["", "Choose"], ["le", "X ≤ x"], ["ge", "X ≥ x"]].map(function (o) { return '<option value="' + o[0] + '"' + (v.qside === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + '</select><span aria-hidden="true">) =</span><label class="visually-hidden" for="f-qp">Probability</label><input type="text" id="f-qp" data-fid="qp" data-kind="text" value="' + esc(v.qp) + '" inputmode="decimal" autocomplete="off"></div><p class="hint">R finds the cutoff x.</p></fieldset></div>' : "");
+      case "filter":
+        return '<details class="more" id="more-filter"' + (v.wcol ? " open" : "") + '><summary>Use only some rows</summary><div class="row3">' +
+          '<div class="fld"><label for="f-wcol">Column</label><select id="f-wcol" data-fid="wcol" data-kind="col" data-optional="1">' + colOptions(v.wcol, true) + "</select></div>" +
+          '<div class="fld"><label for="f-wop">Is</label><select id="f-wop" data-fid="wop" data-kind="sel">' + [["eq", "="], ["ne", "≠"], ["lt", "<"], ["le", "≤"], ["gt", ">"], ["ge", "≥"]].map(function (o) { return '<option value="' + o[0] + '"' + ((v.wop || "eq") === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div>" +
+          '<div class="fld"><label for="f-wval">Value</label><input type="text" id="f-wval" data-fid="wval" data-kind="text" value="' + esc(v.wval) + '" autocomplete="off"></div></div></details>';
+      case "split": colFields.push({ id: "by", optional: true });
+        return '<div class="fld"><label for="f-by">Separate results by</label><select id="f-by" data-fid="by" data-kind="col" data-optional="1" aria-describedby="f-by-hint">' + colOptions(v.by, true) + '</select><p class="hint" id="f-by-hint">Optional. One result for each value in this column.</p></div>';
+    }
+    return "";
+  }
+  function prefixed(g) { return g; }
+  function colsetHtml(f, chosen) {
+    var names = usedNames();
+    if (!names.length) return '<p class="hint">The sheet has no data yet.</p>';
+    return names.map(function (n, i) { return '<label class="choice"><input type="checkbox" data-colset="1" value="' + esc(n) + '"' + (chosen.indexOf(n) >= 0 ? " checked" : "") + "> " + esc(n) + "</label>"; }).join("");
+  }
+  function valOptions(colName, selected) {
+    var vals = colName ? distinctValues(colName) : [];
+    var html = '<option value="">' + (colName ? "Choose a value" : "Choose the column first") + "</option>";
+    vals.forEach(function (x) { html += '<option value="' + esc(x) + '"' + (x === selected ? " selected" : "") + ">" + esc(x) + "</option>"; });
+    return html;
+  }
+  function readValues() {
+    var v = {};
+    $all("[data-fid]", $("#mform")).forEach(function (el) {
+      var id = el.dataset.fid, k = el.dataset.kind;
+      if (k === "cols") v[id] = $all("input[data-colset]:checked", el).map(function (i) { return i.value; });
+      else if (k === "seg") { var c = $("input:checked", el); v[id] = c ? c.value : ""; }
+      else if (k === "chk") v[id] = el.checked;
+      else v[id] = el.value;
+    });
+    return v;
+  }
+  function updateVisibility() {
+    var v = readValues();
+    $all("[data-w]", $("#mform")).forEach(function (el) { el.hidden = !whenList[+el.dataset.w].show(v); });
+    var findX = v.find === "x";
+    $all("[data-find]", $("#mform")).forEach(function (el) { el.hidden = (el.dataset.find === "x") !== findX; });
+    var between = v.op === "between";
+    $all("[data-between]", $("#mform")).forEach(function (el) { el.hidden = !between; });
+    var al = $("#f-a-lab"); if (al) al.textContent = between ? "a" : "x";
+    var st = $("#prob-stmt");
+    if (st) {
+      var sym = { eq: "=", le: "≤", lt: "<", ge: "≥", gt: ">" }[v.op], a = String(v.a || "").trim() || "x", bb = String(v.b || "").trim() || "b";
+      st.textContent = !v.op ? "" : between ? "P(" + (String(v.a || "").trim() || "a") + " ≤ X ≤ " + bb + ")" : "P(X " + sym + " " + a + ")";
+    }
+    var e = $("#f-h0-echo"); if (e) e.textContent = v.h0 || "";
+  }
+  function openMethod(id, values, focus) {
+    var m = Mx.byId[id]; if (!m) return;
+    if (m.alias) { values = Object.assign({}, m.preset, values || {}); m = Mx.byId[m.alias]; }
+    cur = m; whenList = []; valFields = []; colFields = [];
+    var v = fieldDefaults(m.fields, Object.assign({}, values || formMemory[m.id] || {}));
+    $("#method-h").textContent = m.name;
+    $("#mfields").innerHTML = m.fields.map(function (f) { return fieldHtml(f, v); }).join("");
+    $("#ferr").hidden = true;
+    $("#library").hidden = true; $("#method").hidden = false;
+    updateVisibility(); updateCodePreview();
+    setArea("methods");
+    if (focus !== false) $("#method-h").focus();
+  }
+  function closeMethod() { cur = null; $("#method").hidden = true; $("#library").hidden = false; var q = $("#lib-q"); q.focus(); }
+  function refreshFormColumns() {
+    if (!cur) return;
+    var v = readValues();
+    $all('[data-kind="col"]', $("#mform")).forEach(function (s) { s.innerHTML = colOptions(v[s.dataset.fid], !!s.dataset.optional); });
+    $all('[data-kind="cols"]', $("#mform")).forEach(function (d) { d.innerHTML = colsetHtml(null, v[d.dataset.fid] || []); });
+    $all("[data-of]", $("#mform")).forEach(function (s) { s.innerHTML = valOptions(v[s.dataset.of], v[s.dataset.fid]); });
+  }
+  var previewTimer = null;
+  function updateCodePreview() {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(function () {
+      if (!cur) return;
+      var pre = $("#code-text");
+      try { var g = cur.gen(readValues()); pre.textContent = shownCode(g); }
+      catch (e) { pre.textContent = "# " + (e.userFacing ? e.message : "Fill in the form to see the R code."); }
+    }, 150);
+  }
+  function shownCode(g) { return g.pre.slice(g.hidePre || 0).filter(function (l) { return !/^\.wb_par\(/.test(l); }).join("\n"); }
+
+  // ============================================================ running and results
+  var cards = [], cardSeq = 0;
+  function fmtNum(x) {
+    if (x === null || x === undefined) return "";
+    if (typeof x === "string") return x;
+    if (typeof x === "boolean") return x ? "Yes" : "No";
+    if (typeof x === "object" && "p" in x) return fmtP(x.p);
+    if (!isFinite(x)) return String(x);
+    if (Number.isInteger(x) && Math.abs(x) < 1e15) return String(x);
+    var s = String(Number(x.toPrecision(settings.digits)));
+    return s.replace(/e\+?/, "E");
+  }
+  function fmtP(p) {
+    if (p === null || p === undefined || typeof p !== "number") return "";
+    if (settings.p === "full") return String(Number(p.toPrecision(settings.digits))).replace(/e\+?/, "E");
+    if (p < 0.0001) return "<0.0001";
+    return String(Number(p.toFixed(4)));
+  }
+  // a summary table arrives with statistics as rows; reshape it to use the width of the results area
+  function reshape(t) {
+    if (t.kv || !t.head || t.head[0] !== "Statistic") return t;
+    if (t.head.length === 2) return { caption: t.caption + ", " + t.head[1], kv: true, rows: t.rows, note: t.note };
+    var names = t.head.slice(1);
+    return { caption: t.caption, note: t.note, head: ["Column"].concat(t.rows.map(function (r) { return r[0]; })),
+      rows: names.map(function (nm, j) { return [nm].concat(t.rows.map(function (r) { return r[j + 1]; })); }) };
+  }
+  function tableHtml(t, k) {
+    t = reshape(t);
+    var label = "Result " + k.n + ", " + (t.caption || "table") + (k.i ? " " + (k.i + 1) : "");
+    if (t.kv) {
+      var item = function (r) { return "<div><dt>" + esc(r[0]) + "</dt><dd>" + esc(fmtNum(r[1])) + "</dd></div>"; };
+      var long = function (r) { return typeof r[1] === "string" && r[1].length > 22; };
+      var wide = t.rows.filter(long), rest = t.rows.filter(function (r) { return !long(r); });
+      return '<div class="kvbox">' + (t.caption ? '<h4 class="cap">' + esc(t.caption) + "</h4>" : "") +
+        (wide.length ? '<dl class="kvwide" aria-label="' + esc(label) + '">' + wide.map(item).join("") + "</dl>" : "") +
+        (rest.length ? '<dl class="kvgrid" aria-label="' + esc(label) + (wide.length ? ", details" : "") + '">' + rest.map(item).join("") + "</dl>" : "") + (t.note ? '<p class="tnote">' + esc(t.note) + "</p>" : "") + "</div>";
+    }
+    var html = '<table class="out-table"><caption>' + esc(t.caption || "") + "</caption><thead><tr>" + t.head.map(function (h) { return '<th scope="col">' + esc(h) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      t.rows.map(function (r) { return "<tr>" + r.map(function (c, j) { return j === 0 ? '<th scope="row">' + esc(fmtNum(c)) + "</th>" : "<td>" + esc(fmtNum(c)) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>";
+    return '<div class="tblock"><div class="tscroll" role="region" tabindex="0" aria-label="' + esc(label) + '">' + html + "</div>" + (t.note ? '<p class="tnote">' + esc(t.note) + "</p>" : "") + "</div>";
+  }
+  function tablesText(card) {
+    var j = card.json || {}, out = [card.title + (card.sub ? " (" + card.sub + ")" : "")];
+    if (j.claim) out.push(j.claim.h0, j.claim.ha);
+    (j.tables || []).forEach(function (t) {
+      out.push(""); if (t.caption) out.push(t.caption);
+      if (!t.kv) out.push(t.head.join("\t"));
+      t.rows.forEach(function (r) { out.push(r.map(fmtNum).join("\t")); });
+    });
+    if (j.pre) out.push("", j.pre);
+    return out.join("\n");
+  }
+  function renderCard(card) {
+    var el = card.el, j = card.json || {}, k = { n: card.n }, body = "";
+    if (card.running) body = '<p class="empty">R is working…</p>';
+    else if (card.error) body = '<p class="rerr">' + esc(card.error) + "</p>";
+    else {
+      var text = "", fig = "";
+      if (j.claim) text += '<p class="claim"><span>' + esc(j.claim.h0) + "</span><span>" + esc(j.claim.ha) + "</span></p>";
+      (j.tables || []).forEach(function (t, i) { text += tableHtml(t, { n: card.n, i: (j.tables.length > 1 ? i : 0) }); });
+      if (j.pre) text += "<pre>" + esc(j.pre) + "</pre>";
+      if (card.consoleLines && card.consoleLines.length) text += '<pre class="rout">' + esc(card.consoleLines.map(function (l) { return l.text; }).join("\n")) + "</pre>";
+      card.images.forEach(function (src, i) { fig += '<img class="rplot" src="' + src + '" alt="' + esc((j.alt || "Graph") + (card.images.length > 1 ? " Graph " + (i + 1) + " of " + card.images.length + "." : "")) + '">'; });
+      if (j.gdata) fig += '<details><summary>Graph data</summary>' + tableHtml(j.gdata, { n: card.n, i: 99 }) + "</details>";
+      body += (text ? '<div class="rtext">' + text + "</div>" : "") + (fig ? '<div class="rfig' + (text ? "" : " alone") + '">' + fig + "</div>" : "");
+      if (card.added && card.added.length) body += '<p class="tnote">Added to the sheet: ' + esc(card.added.join(", ")) + ". Undo puts the sheet back.</p>";
+      if (card.replaced && card.replaced.length) body += '<p class="tnote">Changed in the sheet: ' + esc(card.replaced.join(", ")) + ". Undo puts the sheet back.</p>";
+      if (card.warnings && card.warnings.length) body += '<p class="tnote">R said: ' + esc(card.warnings.join(" ")) + "</p>";
+    }
+    el.setAttribute("aria-busy", card.running ? "true" : "false");
+    el.innerHTML = '<header><h3 id="rc-' + card.id + '" tabindex="-1">' + esc(card.title) + "</h3>" + (card.sub ? '<span class="sub">' + esc(card.sub) + "</span>" : "") + '<span class="when">' + esc(card.time) + "</span></header>" +
+      '<div class="rbody">' + body + "</div>" +
+      '<details class="rcode"' + (settings.code ? " open" : "") + '><summary>Show R code</summary><pre tabindex="0">' + esc(card.code) + "</pre></details>" +
+      '<div class="ractions">' + (card.methodId !== "console" || true ? '<button type="button" class="btn small" data-act="edit">Edit</button>' : "") +
+      '<button type="button" class="btn small" data-act="copy">Copy</button>' + (card.images.length ? '<button type="button" class="btn small" data-act="img">Save graph</button>' : "") +
+      '<button type="button" class="btn small quiet" data-act="remove" aria-label="Remove result: ' + esc(card.title) + '">Remove</button></div>';
+  }
+  function addCard(m, v, g) {
+    var card = { id: ++cardSeq, n: cardSeq, methodId: m.id, title: m.group === "dist" && m.id !== "discrete" ? m.name + " distribution" : m.name, sub: g.sub || "", values: v, code: shownCode(g), running: true, images: [], time: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) };
+    var el = document.createElement("article"); el.className = "rcard"; el.setAttribute("aria-labelledby", "rc-" + card.id); card.el = el;
+    var list = $("#results"); list.insertBefore(el, list.firstChild === $("#results-empty") ? $("#results-empty").nextSibling : list.firstChild);
+    $("#results-empty").hidden = true;
+    cards.unshift(card); renderCard(card); updateResultsMeta();
+    el.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-act]"); if (!b) return;
+      var act = b.dataset.act;
+      if (act === "edit") openMethod(card.methodId, card.values);
+      else if (act === "remove") { el.remove(); cards = cards.filter(function (c) { return c !== card; }); updateResultsMeta(); $("#results-h").focus(); }
+      else if (act === "copy") copyText(tablesText(card) + "\n\nR code:\n" + card.code, b);
+      else if (act === "img") card.images.forEach(function (src, i) { fetch(src).then(function (r) { return r.blob(); }).then(function (bl) { download(card.title.replace(/[^\w\- ]+/g, "") + (card.images.length > 1 ? " " + (i + 1) : "") + ".png", bl); }); });
+    });
+    return card;
+  }
+  function updateResultsMeta() { $("#btn-clear-results").disabled = !cards.length; $("#results-empty").hidden = !!cards.length; $("#tab-count").textContent = cards.length ? "(" + cards.length + ")" : ""; }
+  function copyText(text, btn) {
+    var done = function () { var t = btn.textContent; btn.textContent = "Copied"; announce("Copied to the clipboard."); setTimeout(function () { btn.textContent = t; }, 1400); };
+    try { navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); }); } catch (e) { fallbackCopy(text); done(); }
+  }
+  function fallbackCopy(text) { var ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) { } ta.remove(); }
+  function imagesToUrls(images) {
+    return images.map(function (img) { var cv = document.createElement("canvas"); cv.width = img.width; cv.height = img.height; cv.getContext("2d").drawImage(img, 0, 0); return cv.toDataURL("image/png"); });
+  }
+  async function run() {
+    if (!cur) return;
+    var m = cur, v = readValues(), g;
+    var errEl = $("#ferr"); errEl.hidden = true;
+    var showErr = function (msg) { errEl.textContent = msg; errEl.hidden = false; errEl.setAttribute("tabindex", "-1"); errEl.focus(); };
+    var visible = function (id) { var el = $("#" + id); return el && !el.closest("[hidden]"); };
+    if (visible("f-alt") && !v.alt) return showErr("Choose the symbol for HA.");
+    if (visible("f-op") && !v.op) return showErr("Choose the symbol in the probability statement.");
+    if (visible("f-qside") && !v.qside) return showErr("Choose the symbol in the probability statement.");
+    try { g = m.gen(v); } catch (e) { return showErr(e.userFacing ? e.message : "Something in the form could not be used: " + e.message); }
+    formMemory[m.id] = v; save(KEYS.forms, formMemory);
+    var card = addCard(m, v, g), btn = $("#btn-run");
+    btn.disabled = true; btn.textContent = "Running…";
+    var body = Mx.prelude(v).concat(g.check, g.pre, g.res).join("\n");
+    var code, opt = { plot: !!g.plot, h: g.tall ? 300 * Math.max(1, Math.min(6, distinctValues(v.by).length)) : 390 };
+    if (g.console) { code = v.code; opt.autoprint = true; opt.plot = true; opt.json = ".wb_json(list(add = if (!is.null(.sheet_out)) list(.sheet_out) else NULL))"; }
+    else { code = ".res <- NULL\n.wb_last <- tryCatch({\n" + body + "\n.wb_json(.res)\n}, error = function(e) .wb_json(list(error = conditionMessage(e))))"; opt.json = ".wb_last"; }
+    try {
+      var out = await runR(code, opt);
+      card.running = false;
+      card.json = out.json || {};
+      if (g.console) { card.consoleLines = out.lines; await R.webR.evalRVoid(".sheet_out <- NULL"); }
+      else card.warnings = out.lines.filter(function (l) { return l.type === "stderr" && !/^\s*$/.test(l.text); }).map(function (l) { return l.text.replace(/^Warning message:?\s*/i, ""); }).slice(0, 3);
+      if (card.json.error) card.error = card.json.error;
+      card.images = imagesToUrls(out.images || []);
+      if (!card.error) applySheetChanges(card);
+    } catch (e) { card.running = false; card.error = e.message; }
+    renderCard(card);
+    btn.disabled = !R.ready; btn.textContent = "Run";
+    announce(card.error ? "R reported a problem: " + card.error : card.title + " results are ready.");
+    setArea("results", true);
+    var h = $("#rc-" + card.id); if (h && !isNarrow()) h.focus({ preventScroll: true });
+    card.el.scrollIntoView({ block: "nearest" });
+  }
+  function applySheetChanges(card) {
+    var j = card.json; if (!j.add && !j.replace) return;
+    checkpoint();
+    if (j.replace) { card.replaced = j.replace.map(function (c) { return addColumn(c.name, c.values, true); }); }
+    if (j.add) { card.added = (Array.isArray(j.add) ? j.add : [j.add]).filter(Boolean).map(function (c) { return addColumn(c.name, Array.isArray(c.values) ? c.values : [c.values], false); }); }
+    renderGrid(); touched();
+  }
+
+  // ============================================================ areas (narrow screens) and splitter
+  function isNarrow() { return window.matchMedia("(max-width: 999px)").matches; }
+  function setArea(a, fromRun) {
+    if (!isNarrow()) return;
+    if (fromRun && a !== "results") return;
+    $("#desk").dataset.area = a;
+    $all("#area-tabs button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.area === a ? "true" : "false"); });
+  }
+  function wireSplitter() {
+    var sp = $("#splitter"), left = $(".left"), sheet = $(".sheet-area");
+    var setPct = function (p) { p = Math.max(20, Math.min(80, p)); sheet.style.flexBasis = p + "%"; sp.setAttribute("aria-valuenow", Math.round(p)); save(KEYS.split, p); };
+    setPct(load(KEYS.split, 45));
+    var drag = false;
+    sp.addEventListener("pointerdown", function (e) { drag = true; sp.setPointerCapture(e.pointerId); });
+    sp.addEventListener("pointermove", function (e) { if (!drag) return; var r = left.getBoundingClientRect(); setPct(100 * (e.clientY - r.top) / r.height); });
+    sp.addEventListener("pointerup", function () { drag = false; });
+    sp.addEventListener("keydown", function (e) { var now = +sp.getAttribute("aria-valuenow"); if (e.key === "ArrowUp") { e.preventDefault(); setPct(now - 5); } if (e.key === "ArrowDown") { e.preventDefault(); setPct(now + 5); } });
+    // buttons give a way to resize without dragging
+    $("#btn-taller-sheet").addEventListener("click", function () { setPct(+sp.getAttribute("aria-valuenow") + 10); announce("Sheet height " + sp.getAttribute("aria-valuenow") + " percent."); });
+    $("#btn-taller-results").addEventListener("click", function () { setPct(+sp.getAttribute("aria-valuenow") - 10); announce("Sheet height " + sp.getAttribute("aria-valuenow") + " percent."); });
+  }
+
+  // ============================================================ import by link (another page can open this one with data loaded)
+  var undoImport = null;
+  function importFromHash() {
+    var h = location.hash.replace(/^#/, "");
+    if (!/(^|&)(data|method|tool)=/.test(h)) return;
+    var p = new URLSearchParams(h);
+    var cols = p.getAll("data").map(function (spec, k) {
+      var i = spec.indexOf(":"), name = i > 0 ? spec.slice(0, i).trim() : "";
+      return { name: name, vals: (i > 0 ? spec.slice(i + 1) : spec).split(",").map(function (s) { return s.trim(); }).filter(function (s) { return s !== ""; }) };
+    }).filter(function (c) { return c.vals.length; });
+    if (cols.length) {
+      undoImport = snapshot();
+      var n = Math.max.apply(null, cols.map(function (c) { return c.vals.length; })), rows = [cols.map(function (c) { return c.name; })];
+      for (var r = 0; r < n; r++) rows.push(cols.map(function (c) { return c.vals[r] === undefined ? "" : c.vals[r]; }));
+      loadTable(rows, true, "replace");
+      $("#import-text").textContent = "Data loaded from " + (p.get("title") || "a linked page") + ": " + cols.map(function (c) { return (c.name || "a column") + " (" + c.vals.length + " values)"; }).join(", ") + ". Any data that was here before was replaced.";
+      $("#import-note").hidden = false;
+    }
+    var mid = p.get("method") || ({ summary: "summary", freq: "freq", hist: "hist", box: "box", calc: "compute", tmean: "t1" })[p.get("tool")] || p.get("tool");
+    if (mid && Mx.byId[mid]) {
+      var vals = {}, sels = p.getAll("select");
+      var m = Mx.byId[mid].alias ? Mx.byId[Mx.byId[mid].alias] : Mx.byId[mid];
+      var firstCol = null, firstCols = null;
+      (function walk(fs) { fs.forEach(function (f) { if (f.fields) walk(f.fields); if (f.t === "col" && !firstCol) firstCol = f.id; if (f.t === "cols" && !firstCols) firstCols = f.id; }); })(m.fields);
+      if (sels.length) { if (firstCols) vals[firstCols] = sels; else if (firstCol) vals[firstCol] = sels[0]; }
+      p.getAll("set").forEach(function (s) { var i = s.indexOf(":"); if (i > 0) { var k = s.slice(0, i), x = s.slice(i + 1); vals[k] = x === "true" ? true : x === "false" ? false : x; } });
+      if (mid === "summary" && p.getAll("stats").length) p.getAll("stats").forEach(function (s) { vals["st_" + s] = true; });
+      if (p.get("calc")) vals.expr = p.get("calc");
+      openMethod(mid, Object.assign(fieldDefaults(m.fields, {}), vals), true);
+    }
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { }
+  }
+
+  // ============================================================ wiring
+  function wire() {
+    wireGrid(); wireSplitter();
+    $("#lib-q").addEventListener("input", function (e) { renderLibrary(e.target.value); });
+    $("#lib-list").addEventListener("click", function (e) { var b = e.target.closest("[data-m]"); if (b) openMethod(b.dataset.m); });
+    $("#btn-back").addEventListener("click", closeMethod);
+    $("#mform").addEventListener("input", function (e) { updateVisibility(); updateCodePreview(); });
+    $("#mform").addEventListener("change", function (e) {
+      var t = e.target;
+      if (t.dataset && t.dataset.kind === "col") $all('[data-of="' + t.dataset.fid + '"]', $("#mform")).forEach(function (s) { s.innerHTML = valOptions(t.value, ""); });
+      updateVisibility(); updateCodePreview();
+    });
+    $("#mform").addEventListener("submit", function (e) { e.preventDefault(); run(); });
+    $("#mform").addEventListener("keydown", function (e) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); } });
+    $("#btn-reset").addEventListener("click", function () { if (!cur) return; delete formMemory[cur.id]; save(KEYS.forms, formMemory); openMethod(cur.id, {}); announce("Form reset."); });
+    $("#btn-undo").addEventListener("click", undo); $("#btn-redo").addEventListener("click", redo);
+    $("#btn-addcol").addEventListener("click", function () { checkpoint(); data.cols.push({ name: "", cells: new Array(data.nrows).fill("") }); renderGrid(); touched(); $('.colname[data-c="' + (data.cols.length - 1) + '"]').focus(); });
+    $("#btn-clear").addEventListener("click", function () { checkpoint(); data = blank(10, 40); renderGrid(); touched(); announce("Sheet cleared. Undo brings it back."); });
+    $("#btn-save").addEventListener("click", function () { try { download("data.csv", new Blob([toCsv()], { type: "text/csv" })); } catch (e) { announce(e.message); } });
+    $("#file-open").addEventListener("change", function (e) {
+      var f = e.target.files[0]; if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () { try { var rows = parseCsv(String(rd.result)); loadTable(rows, looksLikeHeader(rows), "replace"); announce("Opened " + f.name + "."); } catch (err) { announce(err.message); } e.target.value = ""; };
+      rd.readAsText(f);
+    });
+    var sd = $("#sample-data");
+    Object.keys(SAMPLES).forEach(function (k) { sd.insertAdjacentHTML("beforeend", '<option value="' + k + '">' + esc(SAMPLES[k].label) + "</option>"); });
+    $("#btn-sample").addEventListener("click", function () { if (sd.value) { loadSample(sd.value); sd.value = ""; } else { sd.focus(); announce("Choose a data set first."); } });
+    $("#btn-clear-results").addEventListener("click", function () { cards.forEach(function (c) { c.el.remove(); }); cards = []; updateResultsMeta(); announce("Results cleared."); });
+    $all("#area-tabs button").forEach(function (b) { b.addEventListener("click", function () { setArea(b.dataset.area); }); });
+    $("#import-undo").addEventListener("click", function () { if (undoImport) { restore(undoImport); undoImport = null; } $("#import-note").hidden = true; announce("Your earlier data is back."); });
+    $("#import-dismiss").addEventListener("click", function () { $("#import-note").hidden = true; });
+    window.addEventListener("hashchange", importFromHash);
+    $("#btn-help").addEventListener("click", function () { $("#dlg-help").showModal(); });
+    var ds = $("#dlg-settings");
+    $("#btn-settings").addEventListener("click", function () {
+      $("#set-digits").value = String(settings.digits); $all('input[name="set-p"]').forEach(function (r) { r.checked = r.value === settings.p; }); $("#set-code").checked = !!settings.code; ds.showModal();
+    });
+    ds.addEventListener("close", function () {
+      settings.digits = +$("#set-digits").value; var pr = $('input[name="set-p"]:checked'); settings.p = pr ? pr.value : "4"; settings.code = $("#set-code").checked;
+      save(KEYS.settings, settings); cards.forEach(renderCard); scheduleRefresh();
+    });
+    document.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); undo(); } });
+    window.addEventListener("pagehide", function () { clearTimeout(saveTimer); save(KEYS.data, data); });
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    renderGrid(); renderLibrary(""); wire(); lastSnap = snapshot(); undoButtons(); setArea("sheet");
+    importFromHash();
+    startR();
+  });
+
+  window.StatsWorkbench = {
+    loadTable: loadTable, openMethod: openMethod, run: run, methods: Mx, data: function () { return data; },
+    forget: function () { formMemory = {}; save(KEYS.forms, formMemory); }, ready: function () { return R.ready; }
+  };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "stats-workbench-tests",
+  "private": true,
+  "type": "module",
+  "description": "Runs every tested method through R (webR in Node) and compares with values computed independently by SciPy.",
+  "scripts": {
+    "test": "node run-methods.mjs"
+  },
+  "devDependencies": {
+    "webr": "0.6.1"
+  },
+  "license": "GPL-3.0-or-later"
+}

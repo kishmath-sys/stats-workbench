@@ -1,0 +1,23 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  methods:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check that index.html matches src
+        run: |
+          python3 build.py
+          git diff --exit-code index.html
+      - name: Run every tested method through R
+        working-directory: tests
+        run: |
+          npm install --no-audit --no-fund
+          npm test
